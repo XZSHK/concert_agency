@@ -347,7 +347,7 @@
                         </Border>
                     </ScrollViewer>
                     <DataGrid x:Name="GridVenueRequests" Grid.Column="1" Margin="18,0,0,0"
-                              AutoGenerateColumns="False" IsReadOnly="True"
+                              AutoGenerateColumns="False" IsReadOnly="True" x:CompileBindings="False"
                               Background="#17172A" RowBackground="#17172A" Foreground="#E6E6F0"
                               BorderBrush="#2E2E46" GridLinesVisibility="None" HeadersVisibility="Column">
                         <DataGrid.Columns>
@@ -438,7 +438,7 @@
                         </Border>
                     </ScrollViewer>
                     <DataGrid x:Name="GridRiderEstimates" Grid.Column="1" Margin="18,0,0,0"
-                              AutoGenerateColumns="False" IsReadOnly="True"
+                              AutoGenerateColumns="False" IsReadOnly="True" x:CompileBindings="False"
                               Background="#17172A" RowBackground="#17172A" Foreground="#E6E6F0"
                               BorderBrush="#2E2E46" GridLinesVisibility="None" HeadersVisibility="Column">
                         <DataGrid.Columns>
