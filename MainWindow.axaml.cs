@@ -61,10 +61,12 @@ public partial class MainWindow : Window
                 using var reader = cmd.ExecuteReader();
                 if (reader.Read())
                 {
-                    string fullName = reader.GetString("full_name");
+                    string fullName = reader.IsDBNull(reader.GetOrdinal("full_name"))
+                        ? "" : reader.GetString("full_name") ?? "";
                     string storedHash = reader.IsDBNull(reader.GetOrdinal("password_hash"))
                         ? "" : reader.GetString("password_hash");
-                    string roleName = reader.GetString("role_name");
+                    string roleName = reader.IsDBNull(reader.GetOrdinal("role_name"))
+                        ? "" : reader.GetString("role_name") ?? "";
                     reader.Close();
 
                     if (PasswordHasher.Verify(password, storedHash))
@@ -84,7 +86,8 @@ public partial class MainWindow : Window
                 if (reader.Read())
                 {
                     int buyerId = reader.GetInt32("id");
-                    string fullName = reader.GetString("full_name");
+                    string fullName = reader.IsDBNull(reader.GetOrdinal("full_name"))
+                        ? "" : reader.GetString("full_name") ?? "";
                     string stored = reader.IsDBNull(reader.GetOrdinal("password"))
                         ? "" : reader.GetString("password");
                     reader.Close();
@@ -104,7 +107,16 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ShowError($"Ошибка БД: {ex.Message}");
-            // Полный стек — в журнал, чтобы диагностировать причину (см. раздел «Логи» / таблицу app_logs).
+            // Полный стек — в файловый лог рядом с exe (не зависит от БД) и в app_logs,
+            // чтобы причина была видна даже при недоступной/неполной базе.
+            try
+            {
+                string logPath = System.IO.Path.Combine(
+                    AppContext.BaseDirectory, "error.log");
+                System.IO.File.AppendAllText(logPath,
+                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Вход '{login}': {ex}\n");
+            }
+            catch { /* лог не должен ронять приложение */ }
             AppLogger.Log(AppLogger.Error, "MainWindow", $"Вход: {ex}", login);
         }
     }
