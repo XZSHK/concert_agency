@@ -54,7 +54,6 @@
                     <Button Classes="nav" Content="📊  Статистика" Click="ShowStats_Click"/>
                     <Button Classes="nav" Content="🎫  Квоты мест" Click="ShowQuotas_Click"/>
                     <Button Classes="nav" Content="🔍  Контроль на входе" Click="ShowScanner_Click"/>
-                    <Button Classes="nav" Content="📜  Логи" Click="ShowLogs_Click"/>
                     <Button Classes="nav" Content="👤  Профиль" Click="ShowProfile_Click"/>
                 </StackPanel>
 
@@ -131,19 +130,40 @@
                 </Grid>
 
                 <!-- Таблица заказов: действия по FSM включаются по статусу -->
-                <DataGrid x:Name="GridOrders" Grid.Row="1" AutoGenerateColumns="False"
+                <DataGrid CanUserResizeColumns="True" x:Name="GridOrders" Grid.Row="1" AutoGenerateColumns="False"
                           x:CompileBindings="False"
                           CanUserSortColumns="True"
                           IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
                           Foreground="#E6E6F0" BorderBrush="#2E2E46"
                           GridLinesVisibility="None" HeadersVisibility="Column">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Номер" Binding="{Binding OrderRef}" Width="150"/>
-                        <DataGridTextColumn Header="Покупатель" Binding="{Binding BuyerName}" Width="*"/>
-                        <DataGridTextColumn Header="Концерт" Binding="{Binding ArtistName}" Width="*"/>
-                        <DataGridTextColumn Header="Дата" Binding="{Binding EventDate, StringFormat='{}{0:dd.MM.yyyy HH:mm}'}" Width="150"/>
+                        <DataGridTextColumn Header="Номер" Binding="{Binding OrderRef}" Width="195"/>
+                        <DataGridTemplateColumn Header="Покупатель" Width="*" MinWidth="180">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="local:OrderData">
+                                    <TextBlock Text="{Binding BuyerName}" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" Margin="2,4"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Концерт" Width="*" MinWidth="200">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="local:OrderData">
+                                    <TextBlock Text="{Binding ArtistName}" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" Margin="2,4"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Дата" Binding="{Binding EventDate, StringFormat='{}{0:dd.MM.yyyy HH:mm}'}" Width="175"/>
                         <DataGridTextColumn Header="Сумма" Binding="{Binding TotalAmount, StringFormat='{}{0:N0} ₽'}" Width="120"/>
-                        <DataGridTextColumn Header="Статус" Binding="{Binding Status}" Width="140"/>
+                        <DataGridTemplateColumn Header="Статус" Width="210" MinWidth="180">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="local:OrderData">
+                                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" Margin="2,4"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTemplateColumn Header="Действия (FSM)" Width="490">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="local:OrderData">
@@ -184,13 +204,20 @@
                             Padding="16,8" CornerRadius="8" Click="BtnRefreshHalls_Click"
                             VerticalAlignment="Center"/>
                 </StackPanel>
-                <DataGrid x:Name="GridHalls" Grid.Row="1" AutoGenerateColumns="False" x:CompileBindings="False"
+                <DataGrid CanUserResizeColumns="True" x:Name="GridHalls" Grid.Row="1" AutoGenerateColumns="False" x:CompileBindings="False"
                           IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
                           Foreground="#E6E6F0" BorderBrush="#2E2E46"
                           GridLinesVisibility="None" HeadersVisibility="Column">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="50"/>
-                        <DataGridTextColumn Header="Название зала" Binding="{Binding HallName}" Width="*"/>
+                        <DataGridTemplateColumn Header="Название зала" Width="*" MinWidth="220">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="local:HallInfoData">
+                                    <TextBlock Text="{Binding HallName}" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" Margin="2,4"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Город" Binding="{Binding City}" Width="160"/>
                         <DataGridTextColumn Header="Партер" Binding="{Binding ParterreCapacity}" Width="90"/>
                         <DataGridTextColumn Header="VIP" Binding="{Binding VipCapacity}" Width="90"/>
@@ -232,24 +259,38 @@
                         </StackPanel>
 
                         <TextBlock Text="Заказы по статусам" FontSize="15" FontWeight="Bold" Foreground="White"/>
-                        <DataGrid x:Name="GridStatsByStatus" Height="170" AutoGenerateColumns="False" x:CompileBindings="False"
+                        <DataGrid CanUserResizeColumns="True" x:Name="GridStatsByStatus" Height="170" AutoGenerateColumns="False" x:CompileBindings="False"
                                   IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
                                   Foreground="#E6E6F0" BorderBrush="#2E2E46"
                                   GridLinesVisibility="None" HeadersVisibility="Column">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Статус" Binding="{Binding Status}" Width="*"/>
+                                <DataGridTemplateColumn Header="Статус" Width="*" MinWidth="180">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="local:StatStatusData">
+                                            <TextBlock Text="{Binding Status}" TextWrapping="Wrap"
+                                                       VerticalAlignment="Center" Margin="2,4"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="Заказов" Binding="{Binding Count}" Width="120"/>
                                 <DataGridTextColumn Header="Сумма" Binding="{Binding Sum, StringFormat='{}{0:N0} ₽'}" Width="160"/>
                             </DataGrid.Columns>
                         </DataGrid>
 
                         <TextBlock Text="Сборы по концертам" FontSize="15" FontWeight="Bold" Foreground="White"/>
-                        <DataGrid x:Name="GridStatsByConcert" Height="260" AutoGenerateColumns="False" x:CompileBindings="False"
+                        <DataGrid CanUserResizeColumns="True" x:Name="GridStatsByConcert" Height="260" AutoGenerateColumns="False" x:CompileBindings="False"
                                   IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
                                   Foreground="#E6E6F0" BorderBrush="#2E2E46"
                                   GridLinesVisibility="None" HeadersVisibility="Column">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Концерт" Binding="{Binding ArtistName}" Width="*"/>
+                                <DataGridTemplateColumn Header="Концерт" Width="*" MinWidth="220">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate x:DataType="local:StatConcertData">
+                                            <TextBlock Text="{Binding ArtistName}" TextWrapping="Wrap"
+                                                       VerticalAlignment="Center" Margin="2,4"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="Дата" Binding="{Binding EventDate, StringFormat='{}{0:dd.MM.yyyy}'}" Width="110"/>
                                 <DataGridTextColumn Header="Заказов" Binding="{Binding OrdersCount}" Width="90"/>
                                 <DataGridTextColumn Header="Выручка" Binding="{Binding Revenue, StringFormat='{}{0:N0} ₽'}" Width="150"/>
@@ -331,38 +372,6 @@
                     <TextBlock x:Name="TxtScanResult" Text="" FontSize="20" FontWeight="Black" TextWrapping="Wrap" IsVisible="False"/>
                     <TextBlock x:Name="TxtScanDetails" Text="" Foreground="#C9C9D9" TextWrapping="Wrap" IsVisible="False"/>
                 </StackPanel>
-            </Grid>
-
-            <!-- ──────── Панель: Логи ──────── -->
-            <Grid x:Name="PanelLogs" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
-                <Grid ColumnDefinitions="Auto, Auto, Auto, Auto, Auto, *" Margin="4,0,4,14">
-                    <TextBlock Text="Логи приложения" FontSize="19" FontWeight="Bold"
-                               Foreground="White" VerticalAlignment="Center"/>
-                    <ComboBox Grid.Column="1" x:Name="CmbLogLevel" Width="130" Height="38" Margin="16,0,10,0"
-                              VerticalAlignment="Center" SelectionChanged="CmbLogLevel_SelectionChanged"/>
-                    <ComboBox Grid.Column="2" x:Name="CmbLogSource" Width="170" Height="38" Margin="0,0,10,0"
-                              VerticalAlignment="Center" SelectionChanged="CmbLogSource_SelectionChanged"/>
-                    <TextBox Grid.Column="3" x:Name="TxtLogSearch" Width="260" Height="38"
-                             PlaceholderText="Поиск по сообщению, источнику, актору…"
-                             Background="#22223A" Foreground="White" BorderBrush="#2E2E46" CornerRadius="9"
-                             Padding="10,8" FontSize="13" VerticalAlignment="Center"
-                             TextChanged="TxtLogSearch_TextChanged"/>
-                    <Button Grid.Column="4" Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
-                            Padding="16,8" CornerRadius="8" Click="BtnRefreshLogs_Click" Margin="10,0,0,0"
-                            VerticalAlignment="Center"/>
-                </Grid>
-                <DataGrid x:Name="GridLogs" Grid.Row="1" AutoGenerateColumns="False" x:CompileBindings="False"
-                          IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
-                          Foreground="#E6E6F0" BorderBrush="#2E2E46"
-                          GridLinesVisibility="None" HeadersVisibility="Column">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Когда" Binding="{Binding CreatedAt, StringFormat='{}{0:dd.MM.yyyy HH:mm:ss}'}" Width="170"/>
-                        <DataGridTextColumn Header="Уровень" Binding="{Binding Level}" Width="80"/>
-                        <DataGridTextColumn Header="Источник" Binding="{Binding Source}" Width="150"/>
-                        <DataGridTextColumn Header="Сообщение" Binding="{Binding Message}" Width="*"/>
-                        <DataGridTextColumn Header="Кто" Binding="{Binding Actor}" Width="150"/>
-                    </DataGrid.Columns>
-                </DataGrid>
             </Grid>
 
             <!-- ──────── Панель: Профиль ──────── -->

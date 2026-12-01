@@ -843,7 +843,6 @@ public partial class ProducerDashboardWindow : Window
         catch (Exception ex)
         {
             ShowVenueMessage($"Ошибка загрузки заявок: {ex.Message}", false);
-            AppLogger.Log(AppLogger.Error, "ProducerDashboard", $"Согласование площадок (загрузка): {ex.Message}", _login);
         }
     }
 
@@ -874,8 +873,6 @@ public partial class ProducerDashboardWindow : Window
             cmd.ExecuteNonQuery();
 
             ShowVenueMessage($"Заявка на площадку «{hall.HallName}» создана и отправлена на согласование.", true);
-            AppLogger.Log(AppLogger.Info, "ProducerDashboard",
-                $"Создана заявка на площадку: «{hall.HallName}», «{artist}», {eventDate:dd.MM.yyyy HH:mm}", _login);
             TxtVenueArtist.Text = "";
             TxtVenueDate.Text = "";
             TxtVenueComment.Text = "";
@@ -884,7 +881,6 @@ public partial class ProducerDashboardWindow : Window
         catch (Exception ex)
         {
             ShowVenueMessage($"Ошибка создания заявки: {ex.Message}", false);
-            AppLogger.Log(AppLogger.Error, "ProducerDashboard", $"Согласование площадок (создание): {ex.Message}", _login);
         }
     }
 
@@ -899,13 +895,10 @@ public partial class ProducerDashboardWindow : Window
             cmd.Parameters.AddWithValue("@id", id);
             cmd.ExecuteNonQuery();
             LoadVenueRequests();
-            AppLogger.Log(AppLogger.Info, "ProducerDashboard",
-                $"Заявка на площадку #{id}: статус «{status}»", _login);
         }
         catch (Exception ex)
         {
             ShowVenueMessage($"Ошибка изменения статуса: {ex.Message}", false);
-            AppLogger.Log(AppLogger.Error, "ProducerDashboard", $"Согласование площадок (статус): {ex.Message}", _login);
         }
     }
 
@@ -969,7 +962,6 @@ public partial class ProducerDashboardWindow : Window
         catch (Exception ex)
         {
             ShowRiderMessage($"Ошибка загрузки смет: {ex.Message}", false);
-            AppLogger.Log(AppLogger.Error, "ProducerDashboard", $"Смета райдера (загрузка): {ex.Message}", _login);
         }
     }
 
@@ -999,8 +991,6 @@ public partial class ProducerDashboardWindow : Window
             cmd.ExecuteNonQuery();
 
             ShowRiderMessage($"Смета «{title}» сохранена (итого {_riderTotal:N2} ₽).", true);
-            AppLogger.Log(AppLogger.Info, "ProducerDashboard",
-                $"Сохранена смета райдера «{title}», итого {_riderTotal:0.00} ₽", _login);
             TxtRiderTitle.Text = "";
             foreach (var box in new[] { TxtRiderSound, TxtRiderLight, TxtRiderBackline, TxtRiderTransport,
                                         TxtRiderAccommodation, TxtRiderCatering, TxtRiderInsurance, TxtRiderOther })
@@ -1010,7 +1000,6 @@ public partial class ProducerDashboardWindow : Window
         catch (Exception ex)
         {
             ShowRiderMessage($"Ошибка сохранения сметы: {ex.Message}", false);
-            AppLogger.Log(AppLogger.Error, "ProducerDashboard", $"Смета райдера (сохранение): {ex.Message}", _login);
         }
     }
 
@@ -1024,7 +1013,6 @@ public partial class ProducerDashboardWindow : Window
             cmd.Parameters.AddWithValue("@id", id);
             cmd.ExecuteNonQuery();
             LoadRiderEstimates();
-            AppLogger.Log(AppLogger.Info, "ProducerDashboard", $"Смета райдера #{id} удалена", _login);
         }
         catch (Exception ex)
         {
@@ -1054,9 +1042,9 @@ public partial class ProducerDashboardWindow : Window
                 return;
             }
         }
-        catch (Exception ex)
+        catch
         {
-            AppLogger.Log(AppLogger.Error, "ProducerDashboard", $"Профиль: {ex.Message}", _login);
+            // профиль не загрузился — покажем имя из формы входа
         }
         TxtProfileFullName.Text = TxtUserName.Text;
         TxtProfileLogin.Text = string.IsNullOrWhiteSpace(login) ? "—" : login;

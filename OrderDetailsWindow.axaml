@@ -65,7 +65,7 @@
         </Grid>
 
         <!-- ══ Строки спецификации (Master-Detail) ══ -->
-        <DataGrid x:Name="GridSeats" Grid.Row="2" Margin="24,4,24,0"
+        <DataGrid CanUserResizeColumns="True" x:Name="GridSeats" Grid.Row="2" Margin="24,4,24,0"
                   ItemsSource="{Binding Seats}"
                   AutoGenerateColumns="False" IsReadOnly="True"
                   Background="#17172A" RowBackground="#17172A"

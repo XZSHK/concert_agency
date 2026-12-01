@@ -75,16 +75,6 @@ public class QuotaEventData
     public string DisplayTitle => $"{EventDate:dd.MM.yyyy HH:mm} — {ArtistName}";
 }
 
-public class LogEntryData
-{
-    public long Id { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public string Level { get; set; } = "";
-    public string Source { get; set; } = "";
-    public string Message { get; set; } = "";
-    public string Actor { get; set; } = "";
-}
-
 public partial class ManagerDashboardWindow : Window
 {
     private readonly List<OrderData> _allOrders = new();
@@ -97,8 +87,6 @@ public partial class ManagerDashboardWindow : Window
     public ObservableCollection<HallInfoData> Halls { get; } = new();
     public ObservableCollection<StatStatusData> StatsByStatus { get; } = new();
     public ObservableCollection<StatConcertData> StatsByConcert { get; } = new();
-    public ObservableCollection<LogEntryData> Logs { get; } = new();
-    private readonly DataGridCollectionView _logsView;
 
     public ManagerDashboardWindow()
     {
@@ -130,15 +118,8 @@ public partial class ManagerDashboardWindow : Window
 
         CmbQuotaEvents.SelectionChanged += CmbQuotaEvents_SelectionChanged;
 
-        // Важно: сначала создаём фильтр и привязываем, потом SelectedIndex —
-        // он синхронно вызовет SelectionChanged → _logsView.Refresh().
-        _logsView = new DataGridCollectionView(Logs) { Filter = ApplyLogFilter };
-        GridLogs.ItemsSource = _logsView;
-        CmbLogLevel.ItemsSource = new List<string> { "Все", "INFO", "WARN", "ERROR" };
-        CmbLogLevel.SelectedIndex = 0;
 
         LoadEventFilter();
-        LoadLogSources();
 
         this.Opened += (s, e) => { LoadData(); LoadProfile(); };
     }
@@ -236,12 +217,10 @@ public partial class ManagerDashboardWindow : Window
         catch (Exception ex)
         {
             ShowMessage($"Ошибка БД: {ex.Message}", false);
-            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"LoadData: {ex}", _login);
         }
     }
 
     private void CmbEventFilter_SelectionChanged(object? sender, SelectionChangedEventArgs e) => RefreshFilters();
-    private void CmbLogSource_SelectionChanged(object? sender, SelectionChangedEventArgs e) => _logsView?.Refresh();
 
     // Выпадающий список «Концерт»: «Все концерты» + записи concert_events (дата — артист)
     private void LoadEventFilter()
@@ -260,33 +239,11 @@ public partial class ManagerDashboardWindow : Window
                     Title = $"{reader.GetDateTime("event_date"):dd.MM.yyyy HH:mm} — {reader.GetString("artist_group_name")}"
                 });
         }
-        catch (Exception ex)
+        catch
         {
-            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Список концертов (фильтр): {ex.Message}", _login);
         }
         CmbEventFilter.ItemsSource = items;
         CmbEventFilter.SelectedIndex = 0;
-    }
-
-    // Выпадающий список «Источник» в журналах: «Все источники» + DISTINCT source из app_logs
-    private void LoadLogSources()
-    {
-        var items = new List<string> { "Все источники" };
-        try
-        {
-            using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand("SELECT DISTINCT source FROM app_logs ORDER BY source", conn);
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-                items.Add(reader.GetString("source"));
-        }
-        catch (Exception ex)
-        {
-            // app_logs может быть недоступна в старой БД — оставляем «Все источники»
-            Console.WriteLine($"Источники логов: {ex.Message}");
-        }
-        CmbLogSource.ItemsSource = items;
-        CmbLogSource.SelectedIndex = 0;
     }
 
     // ---------- Обработчики панели инструментов ----------
@@ -430,7 +387,6 @@ public partial class ManagerDashboardWindow : Window
         PanelStats.IsVisible = false;
         PanelQuotas.IsVisible = false;
         PanelScanner.IsVisible = false;
-        PanelLogs.IsVisible = false;
         PanelProfile.IsVisible = false;
     }
 
@@ -439,7 +395,6 @@ public partial class ManagerDashboardWindow : Window
     private void ShowStats_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelStats.IsVisible = true; LoadStats(); }
     private void ShowQuotas_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelQuotas.IsVisible = true; LoadQuotaEvents(); }
     private void ShowScanner_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelScanner.IsVisible = true; TxtQrPayload.Focus(); }
-    private void ShowLogs_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelLogs.IsVisible = true; LoadLogs(); }
     private void ShowProfile_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelProfile.IsVisible = true; LoadProfile(); }
 
     // ---------- Залы ----------
@@ -468,7 +423,10 @@ public partial class ManagerDashboardWindow : Window
                 });
             }
         }
-        catch (Exception ex) { AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Залы: {ex.Message}", _login); }
+        catch (Exception ex)
+        {
+            // ошибка загрузки залов не мешает работе экрана
+        }
     }
 
     // ---------- Статистика ----------
@@ -548,7 +506,6 @@ public partial class ManagerDashboardWindow : Window
         }
         catch (Exception ex)
         {
-            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Статистика: {ex.Message}", _login);
             TxtStatRevenue.Text = "ошибка";
         }
     }
@@ -586,7 +543,6 @@ public partial class ManagerDashboardWindow : Window
         }
         catch (Exception ex)
         {
-            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"События для квот: {ex.Message}", _login);
             ShowQuotaMessage($"Ошибка загрузки событий: {ex.Message}", false);
         }
         finally
@@ -651,7 +607,6 @@ public partial class ManagerDashboardWindow : Window
         }
         catch (Exception ex)
         {
-            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Квоты (выбор события): {ex.Message}", _login);
             ShowQuotaMessage($"Ошибка загрузки квот: {ex.Message}", false);
         }
     }
@@ -685,14 +640,11 @@ public partial class ManagerDashboardWindow : Window
                 cmd.ExecuteNonQuery();
             }
             ShowQuotaMessage($"Квоты сохранены: партер {pq}, VIP {vq}.", true);
-            AppLogger.Log(AppLogger.Info, "ManagerDashboard",
-                $"Квоты обновлены для «{ev.DisplayTitle}»: партер {pq}, VIP {vq}", _login);
             LoadQuotaSelection();
         }
         catch (Exception ex)
         {
             ShowQuotaMessage($"Ошибка сохранения квот: {ex.Message}", false);
-            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Квоты (сохранение): {ex.Message}", _login);
         }
     }
 
@@ -706,8 +658,6 @@ public partial class ManagerDashboardWindow : Window
             cmd.Parameters.AddWithValue("@e", ev.Id);
             cmd.ExecuteNonQuery();
             ShowQuotaMessage("Квоты сброшены — действует вместимость зала.", true);
-            AppLogger.Log(AppLogger.Info, "ManagerDashboard",
-                $"Квоты сброшены для «{ev.DisplayTitle}»", _login);
             LoadQuotaSelection();
         }
         catch (Exception ex)
@@ -748,7 +698,6 @@ public partial class ManagerDashboardWindow : Window
         {
             ShowScanResult("Некорректный формат QR-кода.", "#FF6B6B",
                 "Ожидается: PR23-KTZ|номер|покупатель|концерт|дата|подпись");
-            AppLogger.Log(AppLogger.Warn, "ManagerDashboard", "QR: некорректный формат отклонён", _login);
             return;
         }
 
@@ -770,7 +719,6 @@ public partial class ManagerDashboardWindow : Window
             if (!reader.Read())
             {
                 ShowScanResult("Билет не найден в базе данных.", "#FF6B6B", $"Номер: {orderRef}");
-                AppLogger.Log(AppLogger.Warn, "ManagerDashboard", $"QR: билет {orderRef} не найден", _login);
                 return;
             }
             long orderId = reader.GetInt64("id");
@@ -786,8 +734,6 @@ public partial class ManagerDashboardWindow : Window
             {
                 ShowScanResult("НЕДЕЙСТВИТЕЛЬНЫЙ БИЛЕТ", "#FF6B6B",
                     "Цифровая подпись SHA256 не совпадает — билет подделан или повреждён.");
-                AppLogger.Log(AppLogger.Warn, "ManagerDashboard",
-                    $"QR: неверная подпись по билету {orderRef}", _login);
                 return;
             }
 
@@ -796,14 +742,10 @@ public partial class ManagerDashboardWindow : Window
                 case OrderStatus.EntryPassed:
                     ShowScanResult("Билет уже использован", "#FFD700",
                         $"Контроль на входе ранее пройден. {artist} — {buyer}");
-                    AppLogger.Log(AppLogger.Info, "ManagerDashboard",
-                        $"QR: повторное предъявление {orderRef}", _login);
                     break;
                 case OrderStatus.Refund:
                     ShowScanResult("ПРОХОД ЗАПРЕЩЁН", "#FF6B6B",
                         $"Билет возвращён покупателем. {artist} — {buyer}");
-                    AppLogger.Log(AppLogger.Warn, "ManagerDashboard",
-                        $"QR: возвратный билет {orderRef} предъявлен на входе", _login);
                     break;
                 case OrderStatus.Issued:
                     try
@@ -813,90 +755,22 @@ public partial class ManagerDashboardWindow : Window
                     catch (Exception ex)
                     {
                         ShowScanResult("Ошибка при отметке прохода", "#FF6B6B", ex.Message);
-                        AppLogger.Log(AppLogger.Error, "ManagerDashboard",
-                            $"QR: PassEntryControl {orderRef}: {ex.Message}", _login);
                         return;
                     }
                     ShowScanResult("ПРОХОД РАЗРЕШЁН", "#2BEE8C",
                         $"{artist} — {buyer}. Билет {orderRef}, мест: {seats}, сумма: {total:0.00} ₽. Контроль на входе отмечен.");
-                    AppLogger.Log(AppLogger.Info, "ManagerDashboard",
-                        $"Контроль на входе пройден по билету {orderRef}", _login);
                     if (TxtQrPayload is not null) TxtQrPayload.Text = "";
                     LoadData();
                     break;
                 default:
                     ShowScanResult("Билет не выписан", "#FFD700",
                         $"Статус «{status}». Проход возможен только по выписанному билету.");
-                    AppLogger.Log(AppLogger.Warn, "ManagerDashboard",
-                        $"QR: билет {orderRef} в статусе «{status}»", _login);
                     break;
             }
         }
         catch (Exception ex)
         {
             ShowScanResult("Ошибка проверки билета", "#FF6B6B", ex.Message);
-            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"QR {orderRef}: {ex.Message}", _login);
-        }
-    }
-
-    // ---------- Логи ----------
-
-    private bool ApplyLogFilter(object item)
-    {
-        if (item is not LogEntryData entry) return false;
-
-        if (CmbLogLevel?.SelectedItem is string level && level != "Все" &&
-            !string.Equals(entry.Level, level, StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        if (CmbLogSource?.SelectedItem is string sourceItem && sourceItem != "Все источники" &&
-            !string.Equals(entry.Source, sourceItem, StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        string search = TxtLogSearch?.Text?.Trim() ?? "";
-        if (search.Length > 0)
-        {
-            bool matches =
-                entry.Message.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                entry.Source.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                entry.Actor.Contains(search, StringComparison.OrdinalIgnoreCase);
-            if (!matches) return false;
-        }
-        return true;
-    }
-
-    private void CmbLogLevel_SelectionChanged(object? sender, SelectionChangedEventArgs e) => _logsView?.Refresh();
-    private void TxtLogSearch_TextChanged(object? sender, TextChangedEventArgs e) => _logsView?.Refresh();
-
-    private void BtnRefreshLogs_Click(object? sender, RoutedEventArgs e) => LoadLogs();
-
-    private void LoadLogs()
-    {
-        try
-        {
-            Logs.Clear();
-            using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
-                @"SELECT id, created_at, level, source, message, COALESCE(actor, '—') AS actor
-                  FROM app_logs
-                  ORDER BY created_at DESC, id DESC
-                  LIMIT 200", conn);
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-                Logs.Add(new LogEntryData
-                {
-                    Id = reader.GetInt64("id"),
-                    CreatedAt = reader.GetDateTime("created_at"),
-                    Level = reader.GetString("level"),
-                    Source = reader.GetString("source"),
-                    Message = reader.GetString("message"),
-                    Actor = reader.GetString("actor")
-                });
-            _logsView.Refresh();
-        }
-        catch (Exception ex)
-        {
-            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Логи: {ex.Message}", _login);
         }
     }
 
@@ -922,9 +796,8 @@ public partial class ManagerDashboardWindow : Window
                 return;
             }
         }
-        catch (Exception ex)
+        catch
         {
-            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Профиль: {ex.Message}", _login);
         }
         TxtProfileFullName.Text = _name;
         TxtProfileLogin.Text = string.IsNullOrWhiteSpace(login) ? "—" : login;

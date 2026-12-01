@@ -102,8 +102,6 @@ public static class OrderService
         InsertSeats(conn, tx, orderId, "VIP", vipQty, totals.VipFinalPrice, soldVip);
 
         tx.Commit();
-        AppLogger.Log(AppLogger.Info, "OrderService",
-            $"Создана бронь {orderRef} (событие {eventId}, позиций: {parterreQty + vipQty}, итого {totals.Total:0.00})");
         return orderId;
     }
 
@@ -149,9 +147,6 @@ public static class OrderService
         upd.Parameters.AddWithValue("@reason", (object?)cancelReason ?? DBNull.Value);
         upd.Parameters.AddWithValue("@id", orderId);
         upd.ExecuteNonQuery();
-        AppLogger.Log(AppLogger.Info, "OrderService",
-            $"Заказ {orderRef}: «{currentStatus}» → «{targetStatus}»" +
-            (string.IsNullOrWhiteSpace(cancelReason) ? "" : $" (причина: {cancelReason})"));
     }
 
     /// <summary>Оплата: Бронь -> Оплачен -> Выписан (полная цепочка ТЗ одним действием).</summary>
