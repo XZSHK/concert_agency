@@ -87,6 +87,7 @@ public partial class ProducerDashboardWindow : Window
     /// <summary>Id концерта, который редактируется; null — режим создания нового.</summary>
     private int? _editingEventId;
 
+    private bool _isUpdatingVenueDate;
     private bool _isUpdatingDate = false;
     private bool _isUpdatingParterre = false;
     private bool _isUpdatingVip = false;
@@ -313,6 +314,19 @@ public partial class ProducerDashboardWindow : Window
         TxtEventDate.CaretIndex = formatted.Length;
 
         _isUpdatingDate = false;
+    }
+
+    // Дата и время: дд.мм.гггг чч:мм (автоточки и двоеточие)
+    private void TxtVenueDate_TextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (_isUpdatingVenueDate) return;
+        _isUpdatingVenueDate = true;
+
+        string formatted = InputMasks.FormatDateTime(TxtVenueDate.Text);
+        TxtVenueDate.Text = formatted;
+        TxtVenueDate.CaretIndex = formatted.Length;
+
+        _isUpdatingVenueDate = false;
     }
 
     // Цены: только цифры и одна точка (не больше 2 знаков после запятой)
