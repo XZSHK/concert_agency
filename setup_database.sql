@@ -156,9 +156,8 @@ CREATE TABLE IF NOT EXISTS event_sector_quotas (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Примечание: ранее (до исключения журналирования из проекта) скрипт создавал
--- таблицу app_logs. Приложением она больше не используется; при наличии старой
--- копии таблицы её можно удалить вручную (данные не нужны):
---   DROP TABLE IF EXISTS app_logs;
+-- таблицу app_logs. Приложением она больше не используется. Одноразовая
+-- миграция для старых БД — drop_app_logs.sql (DROP TABLE IF EXISTS app_logs).
 
 -- Для старых БД без image_path: добавляем столбец, если его нет
 SET @has_image_path := (
