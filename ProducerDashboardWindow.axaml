@@ -355,9 +355,10 @@
                                          Height="42" CornerRadius="10" Background="#22223A" Foreground="White"
                                          BorderBrush="#2E2E46" FontSize="13" Padding="12,10"/>
                                 <TextBlock Text="ДАТА И ВРЕМЯ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
-                                <TextBox x:Name="TxtVenueDate" PlaceholderText="20.03.2027 20:00"
+                                <TextBox x:Name="TxtVenueDate" PlaceholderText="20.03.2027 20:00" MaxLength="16"
                                          Height="42" CornerRadius="10" Background="#22223A" Foreground="White"
-                                         BorderBrush="#2E2E46" FontSize="13" Padding="12,10"/>
+                                         BorderBrush="#2E2E46" FontSize="13" Padding="12,10"
+                                         TextChanged="TxtVenueDate_TextChanged"/>
                                 <TextBlock Text="КОММЕНТАРИЙ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
                                 <TextBox x:Name="TxtVenueComment" PlaceholderText="Необязательно"
                                          Height="42" CornerRadius="10" Background="#22223A" Foreground="White"
