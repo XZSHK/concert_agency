@@ -172,7 +172,7 @@
                             Padding="16,8" CornerRadius="8" Click="BtnRefreshHalls_Click"
                             VerticalAlignment="Center"/>
                 </StackPanel>
-                <DataGrid x:Name="GridHalls" Grid.Row="1" AutoGenerateColumns="False"
+                <DataGrid x:Name="GridHalls" Grid.Row="1" AutoGenerateColumns="False" x:CompileBindings="False"
                           IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
                           Foreground="#E6E6F0" BorderBrush="#2E2E46"
                           GridLinesVisibility="None" HeadersVisibility="Column">
@@ -220,7 +220,7 @@
                         </StackPanel>
 
                         <TextBlock Text="Заказы по статусам" FontSize="15" FontWeight="Bold" Foreground="White"/>
-                        <DataGrid x:Name="GridStatsByStatus" Height="170" AutoGenerateColumns="False"
+                        <DataGrid x:Name="GridStatsByStatus" Height="170" AutoGenerateColumns="False" x:CompileBindings="False"
                                   IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
                                   Foreground="#E6E6F0" BorderBrush="#2E2E46"
                                   GridLinesVisibility="None" HeadersVisibility="Column">
@@ -232,7 +232,7 @@
                         </DataGrid>
 
                         <TextBlock Text="Сборы по концертам" FontSize="15" FontWeight="Bold" Foreground="White"/>
-                        <DataGrid x:Name="GridStatsByConcert" Height="260" AutoGenerateColumns="False"
+                        <DataGrid x:Name="GridStatsByConcert" Height="260" AutoGenerateColumns="False" x:CompileBindings="False"
                                   IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
                                   Foreground="#E6E6F0" BorderBrush="#2E2E46"
                                   GridLinesVisibility="None" HeadersVisibility="Column">
@@ -337,7 +337,7 @@
                             Padding="16,8" CornerRadius="8" Click="BtnRefreshLogs_Click" Margin="10,0,0,0"
                             VerticalAlignment="Center"/>
                 </Grid>
-                <DataGrid x:Name="GridLogs" Grid.Row="1" AutoGenerateColumns="False"
+                <DataGrid x:Name="GridLogs" Grid.Row="1" AutoGenerateColumns="False" x:CompileBindings="False"
                           IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
                           Foreground="#E6E6F0" BorderBrush="#2E2E46"
                           GridLinesVisibility="None" HeadersVisibility="Column">

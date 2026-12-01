@@ -749,7 +749,7 @@ public partial class ManagerDashboardWindow : Window
                         $"{artist} — {buyer}. Билет {orderRef}, мест: {seats}, сумма: {total:0.00} ₽. Контроль на входе отмечен.");
                     AppLogger.Log(AppLogger.Info, "ManagerDashboard",
                         $"Контроль на входе пройден по билету {orderRef}", _login);
-                    TxtQrPayload.Text = "";
+                    if (TxtQrPayload is not null) TxtQrPayload.Text = "";
                     LoadData();
                     break;
                 default:
