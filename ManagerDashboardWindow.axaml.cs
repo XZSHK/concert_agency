@@ -122,10 +122,12 @@ public partial class ManagerDashboardWindow : Window
 
         CmbQuotaEvents.SelectionChanged += CmbQuotaEvents_SelectionChanged;
 
-        CmbLogLevel.ItemsSource = new List<string> { "Все", "INFO", "WARN", "ERROR" };
-        CmbLogLevel.SelectedIndex = 0;
+        // Важно: сначала создаём фильтр и привязываем, потом SelectedIndex —
+        // он синхронно вызовет SelectionChanged → _logsView.Refresh().
         _logsView = new DataGridCollectionView(Logs) { Filter = ApplyLogFilter };
         GridLogs.ItemsSource = _logsView;
+        CmbLogLevel.ItemsSource = new List<string> { "Все", "INFO", "WARN", "ERROR" };
+        CmbLogLevel.SelectedIndex = 0;
 
         this.Opened += (s, e) => { LoadData(); LoadProfile(); };
     }
@@ -793,8 +795,8 @@ public partial class ManagerDashboardWindow : Window
         return true;
     }
 
-    private void CmbLogLevel_SelectionChanged(object? sender, SelectionChangedEventArgs e) => _logsView.Refresh();
-    private void TxtLogSearch_TextChanged(object? sender, TextChangedEventArgs e) => _logsView.Refresh();
+    private void CmbLogLevel_SelectionChanged(object? sender, SelectionChangedEventArgs e) => _logsView?.Refresh();
+    private void TxtLogSearch_TextChanged(object? sender, TextChangedEventArgs e) => _logsView?.Refresh();
 
     private void BtnRefreshLogs_Click(object? sender, RoutedEventArgs e) => LoadLogs();
 
