@@ -34,17 +34,31 @@ public static class OrderService
         using var conn = DatabaseHelper.GetConnection();
         using var tx = conn.BeginTransaction();
 
+        // --- Эффективные квоты: event_sector_quotas переопределяют вместимость зала ---
+        int effectiveParterre = parterreCapacity, effectiveVip = vipCapacity;
+        using (var qcmd = new MySqlCommand(
+            "SELECT sector_type, quota FROM event_sector_quotas WHERE event_id = @e", conn, tx))
+        {
+            qcmd.Parameters.AddWithValue("@e", eventId);
+            using var reader = qcmd.ExecuteReader();
+            while (reader.Read())
+            {
+                if (reader.GetString("sector_type") == "Партер") effectiveParterre = reader.GetInt32("quota");
+                else if (reader.GetString("sector_type") == "VIP") effectiveVip = reader.GetInt32("quota");
+            }
+        }
+
         // --- Квоты по секторам: занятые места на это событие ---
         int soldParterre = CountSoldSeats(conn, tx, eventId, "Партер");
         int soldVip = CountSoldSeats(conn, tx, eventId, "VIP");
 
-        if (soldParterre + parterreQty > parterreCapacity)
+        if (soldParterre + parterreQty > effectiveParterre)
             throw new InvalidOperationException(
-                $"Не хватает мест в партере: свободно {Math.Max(0, parterreCapacity - soldParterre)}, запрошено {parterreQty}.");
+                $"Не хватает мест в партере: свободно {Math.Max(0, effectiveParterre - soldParterre)}, запрошено {parterreQty}.");
 
-        if (soldVip + vipQty > vipCapacity)
+        if (soldVip + vipQty > effectiveVip)
             throw new InvalidOperationException(
-                $"Не хватает мест в VIP: свободно {Math.Max(0, vipCapacity - soldVip)}, запрошено {vipQty}.");
+                $"Не хватает мест в VIP: свободно {Math.Max(0, effectiveVip - soldVip)}, запрошено {vipQty}.");
 
         string orderRef = GenerateNextReference(conn, tx);
 
@@ -88,6 +102,8 @@ public static class OrderService
         InsertSeats(conn, tx, orderId, "VIP", vipQty, totals.VipFinalPrice, soldVip);
 
         tx.Commit();
+        AppLogger.Log(AppLogger.Info, "OrderService",
+            $"Создана бронь {orderRef} (событие {eventId}, позиций: {parterreQty + vipQty}, итого {totals.Total:0.00})");
         return orderId;
     }
 
@@ -98,8 +114,9 @@ public static class OrderService
 
         string currentStatus;
         DateTime eventDate;
+        string orderRef = $"#{orderId}";
         using (var cmd = new MySqlCommand(
-            @"SELECT o.status, e.event_date
+            @"SELECT o.status, e.event_date, o.order_reference
               FROM ticket_orders o JOIN concert_events e ON e.id = o.event_id
               WHERE o.id = @id", conn))
         {
@@ -109,6 +126,7 @@ public static class OrderService
                 throw new InvalidOperationException($"Заказ #{orderId} не найден.");
             currentStatus = reader.GetString("status");
             eventDate = reader.GetDateTime("event_date");
+            orderRef = reader.GetString("order_reference");
         }
 
         // Бросает InvalidOperationException при недопустимом переходе / возврате < 24 ч.
@@ -131,6 +149,9 @@ public static class OrderService
         upd.Parameters.AddWithValue("@reason", (object?)cancelReason ?? DBNull.Value);
         upd.Parameters.AddWithValue("@id", orderId);
         upd.ExecuteNonQuery();
+        AppLogger.Log(AppLogger.Info, "OrderService",
+            $"Заказ {orderRef}: «{currentStatus}» → «{targetStatus}»" +
+            (string.IsNullOrWhiteSpace(cancelReason) ? "" : $" (причина: {cancelReason})"));
     }
 
     /// <summary>Оплата: Бронь -> Оплачен -> Выписан (полная цепочка ТЗ одним действием).</summary>
@@ -267,8 +288,12 @@ public static class OrderService
         decimal parterrePrice, vipPrice; int parterreCapacity, vipCapacity; int eventId;
         using (var cmd = new MySqlCommand(
             @"SELECT e.id, e.parterre_price, e.vip_price,
-                     COALESCE(h.parterre_capacity, 0) AS parterre_capacity,
-                     COALESCE(h.vip_capacity, 0) AS vip_capacity
+                     COALESCE((SELECT q.quota FROM event_sector_quotas q
+                                WHERE q.event_id = e.id AND q.sector_type = 'Партер'),
+                              COALESCE(h.parterre_capacity, 0)) AS parterre_capacity,
+                     COALESCE((SELECT q.quota FROM event_sector_quotas q
+                                WHERE q.event_id = e.id AND q.sector_type = 'VIP'),
+                              COALESCE(h.vip_capacity, 0)) AS vip_capacity
               FROM ticket_orders o
               JOIN concert_events e ON e.id = o.event_id
               JOIN concert_halls h ON h.id = e.hall_id

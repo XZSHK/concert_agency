@@ -1,9 +1,11 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Input;
 using MySql.Data.MySqlClient;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using Avalonia.Collections;
 using Avalon.Core;
 using Avalon.Services;
@@ -27,11 +29,68 @@ public class OrderData
     public bool CanRefund => OrderStateMachine.CanRefund(Status, EventDate, DateTime.Now);
 }
 
+
+public class HallInfoData
+{
+    public int Id { get; set; }
+    public string HallName { get; set; } = "";
+    public string City { get; set; } = "";
+    public int ParterreCapacity { get; set; }
+    public int VipCapacity { get; set; }
+    public decimal RentPerDay { get; set; }
+}
+
+public class StatStatusData
+{
+    public string Status { get; set; } = "";
+    public int Count { get; set; }
+    public decimal Sum { get; set; }
+}
+
+public class StatConcertData
+{
+    public string ArtistName { get; set; } = "";
+    public DateTime EventDate { get; set; }
+    public int OrdersCount { get; set; }
+    public decimal Revenue { get; set; }
+    public int Tickets { get; set; }
+}
+
+public class QuotaEventData
+{
+    public int Id { get; set; }
+    public string ArtistName { get; set; } = "";
+    public DateTime EventDate { get; set; }
+    public string HallName { get; set; } = "";
+    public int ParterreCapacity { get; set; }
+    public int VipCapacity { get; set; }
+    public string DisplayTitle => $"{EventDate:dd.MM.yyyy HH:mm} — {ArtistName}";
+}
+
+public class LogEntryData
+{
+    public long Id { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public string Level { get; set; } = "";
+    public string Source { get; set; } = "";
+    public string Message { get; set; } = "";
+    public string Actor { get; set; } = "";
+}
+
 public partial class ManagerDashboardWindow : Window
 {
     private readonly List<OrderData> _allOrders = new();
     private readonly DataGridCollectionView _ordersView;
     private bool _isUpdatingFilter = false;
+    private string _name = "";
+    private string? _login;
+    private bool _isUpdatingQuota = false;
+
+    public ObservableCollection<HallInfoData> Halls { get; } = new();
+    public ObservableCollection<StatStatusData> StatsByStatus { get; } = new();
+    public ObservableCollection<StatConcertData> StatsByConcert { get; } = new();
+    public ObservableCollection<LogEntryData> Logs { get; } = new();
+    private readonly DataGridCollectionView _logsView;
 
     public ManagerDashboardWindow()
     {
@@ -57,11 +116,24 @@ public partial class ManagerDashboardWindow : Window
         };
         CmbStatusFilter.SelectedIndex = 0;
 
-        this.Opened += (s, e) => LoadData();
+        GridHalls.ItemsSource = Halls;
+        GridStatsByStatus.ItemsSource = StatsByStatus;
+        GridStatsByConcert.ItemsSource = StatsByConcert;
+
+        CmbQuotaEvents.SelectionChanged += CmbQuotaEvents_SelectionChanged;
+
+        CmbLogLevel.ItemsSource = new List<string> { "Все", "INFO", "WARN", "ERROR" };
+        CmbLogLevel.SelectedIndex = 0;
+        _logsView = new DataGridCollectionView(Logs) { Filter = ApplyLogFilter };
+        GridLogs.ItemsSource = _logsView;
+
+        this.Opened += (s, e) => { LoadData(); LoadProfile(); };
     }
 
-    public ManagerDashboardWindow(string name) : this()
+    public ManagerDashboardWindow(string name, string? login = null) : this()
     {
+        _name = name;
+        _login = login;
         TxtUserName.Text = name;
     }
 
@@ -275,6 +347,512 @@ public partial class ManagerDashboardWindow : Window
         TxtMessage.Text = message;
         TxtMessage.Foreground = isSuccess ? Brushes.LightGreen : Brushes.Red;
         TxtMessage.IsVisible = true;
+    }
+
+    // ---------- Переключение панелей ----------
+
+    private void HideAllPanels()
+    {
+        PanelOrders.IsVisible = false;
+        PanelHalls.IsVisible = false;
+        PanelStats.IsVisible = false;
+        PanelQuotas.IsVisible = false;
+        PanelScanner.IsVisible = false;
+        PanelLogs.IsVisible = false;
+        PanelProfile.IsVisible = false;
+    }
+
+    private void ShowOrders_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelOrders.IsVisible = true; }
+    private void ShowHalls_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelHalls.IsVisible = true; LoadHalls(); }
+    private void ShowStats_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelStats.IsVisible = true; LoadStats(); }
+    private void ShowQuotas_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelQuotas.IsVisible = true; LoadQuotaEvents(); }
+    private void ShowScanner_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelScanner.IsVisible = true; TxtQrPayload.Focus(); }
+    private void ShowLogs_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelLogs.IsVisible = true; LoadLogs(); }
+    private void ShowProfile_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelProfile.IsVisible = true; LoadProfile(); }
+
+    // ---------- Залы ----------
+
+    private void BtnRefreshHalls_Click(object? sender, RoutedEventArgs e) => LoadHalls();
+
+    private void LoadHalls()
+    {
+        try
+        {
+            Halls.Clear();
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand(
+                "SELECT id, hall_name, city, parterre_capacity, vip_capacity, base_rent_per_day FROM concert_halls ORDER BY hall_name", conn);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                Halls.Add(new HallInfoData
+                {
+                    Id = reader.GetInt32("id"),
+                    HallName = reader.GetString("hall_name"),
+                    City = reader.GetString("city"),
+                    ParterreCapacity = reader.GetInt32("parterre_capacity"),
+                    VipCapacity = reader.GetInt32("vip_capacity"),
+                    RentPerDay = reader.GetDecimal("base_rent_per_day")
+                });
+            }
+        }
+        catch (Exception ex) { AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Залы: {ex.Message}", _login); }
+    }
+
+    // ---------- Статистика ----------
+
+    private void BtnRefreshStats_Click(object? sender, RoutedEventArgs e) => LoadStats();
+
+    private void LoadStats()
+    {
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+
+            StatsByStatus.Clear();
+            using (var cmd = new MySqlCommand(
+                @"SELECT status, COUNT(*) AS c, COALESCE(SUM(total_amount), 0) AS s
+                  FROM ticket_orders GROUP BY status ORDER BY status", conn))
+            using (var reader = cmd.ExecuteReader())
+                while (reader.Read())
+                    StatsByStatus.Add(new StatStatusData
+                    {
+                        Status = reader.GetString("status"),
+                        Count = Convert.ToInt32(reader["c"]),
+                        Sum = Convert.ToDecimal(reader["s"])
+                    });
+
+            StatsByConcert.Clear();
+            using (var cmd = new MySqlCommand(
+                @"SELECT e.artist_group_name, e.event_date,
+                         COUNT(o.id) AS orders_cnt,
+                         COALESCE(SUM(CASE WHEN o.status <> @refund THEN o.total_amount ELSE 0 END), 0) AS revenue,
+                         (SELECT COUNT(*) FROM ticket_order_seats s
+                            JOIN ticket_orders o2 ON o2.id = s.order_id
+                            WHERE o2.event_id = e.id AND o2.status <> @refund) AS tickets
+                  FROM concert_events e
+                  JOIN ticket_orders o ON o.event_id = e.id
+                  GROUP BY e.id, e.artist_group_name, e.event_date
+                  ORDER BY revenue DESC", conn))
+            {
+                cmd.Parameters.AddWithValue("@refund", OrderStatus.Refund);
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                    StatsByConcert.Add(new StatConcertData
+                    {
+                        ArtistName = reader.GetString("artist_group_name"),
+                        EventDate = reader.GetDateTime("event_date"),
+                        OrdersCount = Convert.ToInt32(reader["orders_cnt"]),
+                        Revenue = Convert.ToDecimal(reader["revenue"]),
+                        Tickets = Convert.ToInt32(reader["tickets"])
+                    });
+            }
+
+            decimal totalRevenue; int totalTickets; int paidOrders;
+            using (var cmd = new MySqlCommand(
+                @"SELECT COALESCE(SUM(CASE WHEN status <> @refund THEN total_amount ELSE 0 END), 0) AS rev,
+                         SUM(CASE WHEN status <> @refund THEN 1 ELSE 0 END) AS cnt
+                  FROM ticket_orders", conn))
+            {
+                cmd.Parameters.AddWithValue("@refund", OrderStatus.Refund);
+                using var reader = cmd.ExecuteReader();
+                reader.Read();
+                totalRevenue = Convert.ToDecimal(reader["rev"]);
+                object cntObj = reader["cnt"];
+                paidOrders = cntObj is null or DBNull ? 0 : Convert.ToInt32(cntObj);
+            }
+            using (var cmd = new MySqlCommand(
+                @"SELECT COUNT(*) FROM ticket_order_seats s
+                  JOIN ticket_orders o ON o.id = s.order_id
+                  WHERE o.status <> @refund", conn))
+            {
+                cmd.Parameters.AddWithValue("@refund", OrderStatus.Refund);
+                totalTickets = Convert.ToInt32(cmd.ExecuteScalar());
+            }
+
+            TxtStatRevenue.Text = $"{totalRevenue:N0} ₽";
+            TxtStatTickets.Text = totalTickets.ToString();
+            TxtStatAvgCheck.Text = paidOrders > 0 ? $"{totalRevenue / paidOrders:N0} ₽" : "0 ₽";
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Статистика: {ex.Message}", _login);
+            TxtStatRevenue.Text = "ошибка";
+        }
+    }
+
+    // ---------- Квоты мест ----------
+
+    private void BtnRefreshQuotas_Click(object? sender, RoutedEventArgs e) => LoadQuotaEvents();
+
+    private void LoadQuotaEvents()
+    {
+        _isUpdatingQuota = true;
+        try
+        {
+            var list = new List<QuotaEventData>();
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand(
+                @"SELECT e.id, e.artist_group_name, e.event_date,
+                         h.hall_name, h.parterre_capacity, h.vip_capacity
+                  FROM concert_events e
+                  JOIN concert_halls h ON h.id = e.hall_id
+                  ORDER BY e.event_date", conn);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                list.Add(new QuotaEventData
+                {
+                    Id = reader.GetInt32("id"),
+                    ArtistName = reader.GetString("artist_group_name"),
+                    EventDate = reader.GetDateTime("event_date"),
+                    HallName = reader.GetString("hall_name"),
+                    ParterreCapacity = reader.GetInt32("parterre_capacity"),
+                    VipCapacity = reader.GetInt32("vip_capacity")
+                });
+            CmbQuotaEvents.ItemsSource = list;
+            if (list.Count > 0) CmbQuotaEvents.SelectedIndex = 0;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"События для квот: {ex.Message}", _login);
+            ShowQuotaMessage($"Ошибка загрузки событий: {ex.Message}", false);
+        }
+        finally
+        {
+            _isUpdatingQuota = false;
+            LoadQuotaSelection();
+        }
+    }
+
+    private void CmbQuotaEvents_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        => LoadQuotaSelection();
+
+    private int CountSoldSeats(MySqlConnection conn, int eventId, string sector)
+    {
+        using var cmd = new MySqlCommand(
+            @"SELECT COUNT(*) FROM ticket_order_seats s
+              JOIN ticket_orders o ON o.id = s.order_id
+              WHERE o.event_id = @e AND s.sector_type = @s AND o.status <> @refund", conn);
+        cmd.Parameters.AddWithValue("@e", eventId);
+        cmd.Parameters.AddWithValue("@s", sector);
+        cmd.Parameters.AddWithValue("@refund", OrderStatus.Refund);
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    private int? GetSavedQuota(MySqlConnection conn, int eventId, string sector)
+    {
+        using var cmd = new MySqlCommand(
+            "SELECT quota FROM event_sector_quotas WHERE event_id = @e AND sector_type = @s", conn);
+        cmd.Parameters.AddWithValue("@e", eventId);
+        cmd.Parameters.AddWithValue("@s", sector);
+        var value = cmd.ExecuteScalar();
+        return value is null or DBNull ? null : Convert.ToInt32(value);
+    }
+
+    private void LoadQuotaSelection()
+    {
+        if (_isUpdatingQuota) return;
+        if (CmbQuotaEvents.SelectedItem is not QuotaEventData ev)
+        {
+            TxtQuotaHallInfo.Text = "Зал: —";
+            TxtQuotaCapacity.Text = "Вместимость зала: —";
+            TxtQuotaSold.Text = "Продано: —";
+            TxtQuotaFree.Text = "Свободно сейчас: —";
+            TxtQuotaParterre.Text = "";
+            TxtQuotaVip.Text = "";
+            return;
+        }
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            int parSold = CountSoldSeats(conn, ev.Id, "Партер");
+            int vipSold = CountSoldSeats(conn, ev.Id, "VIP");
+            int effPar = GetSavedQuota(conn, ev.Id, "Партер") ?? ev.ParterreCapacity;
+            int effVip = GetSavedQuota(conn, ev.Id, "VIP") ?? ev.VipCapacity;
+
+            TxtQuotaHallInfo.Text = $"Зал: {ev.HallName}";
+            TxtQuotaCapacity.Text = $"Вместимость зала: партер {ev.ParterreCapacity}, VIP {ev.VipCapacity}";
+            TxtQuotaSold.Text = $"Продано (без возвратов): партер {parSold}, VIP {vipSold}";
+            TxtQuotaParterre.Text = effPar.ToString();
+            TxtQuotaVip.Text = effVip.ToString();
+            TxtQuotaFree.Text = $"Свободно сейчас: партер {Math.Max(0, effPar - parSold)}, VIP {Math.Max(0, effVip - vipSold)}";
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Квоты (выбор события): {ex.Message}", _login);
+            ShowQuotaMessage($"Ошибка загрузки квот: {ex.Message}", false);
+        }
+    }
+
+    private void ShowQuotaMessage(string text, bool ok)
+    {
+        TxtQuotaMessage.Text = text;
+        TxtQuotaMessage.Foreground = ok ? Brushes.LightGreen : Brushes.Red;
+        TxtQuotaMessage.IsVisible = true;
+    }
+
+    private void BtnSaveQuotas_Click(object? sender, RoutedEventArgs e)
+    {
+        if (CmbQuotaEvents.SelectedItem is not QuotaEventData ev) return;
+        if (!int.TryParse(TxtQuotaParterre.Text?.Trim(), out int pq) || pq < 0)
+        { ShowQuotaMessage("Партер: введите неотрицательное целое число.", false); return; }
+        if (!int.TryParse(TxtQuotaVip.Text?.Trim(), out int vq) || vq < 0)
+        { ShowQuotaMessage("VIP: введите неотрицательное целое число.", false); return; }
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            foreach (var (sector, quota) in new (string, int)[] { ("Партер", pq), ("VIP", vq) })
+            {
+                using var cmd = new MySqlCommand(
+                    @"INSERT INTO event_sector_quotas (event_id, sector_type, quota)
+                      VALUES (@e, @s, @q)
+                      ON DUPLICATE KEY UPDATE quota = @q", conn);
+                cmd.Parameters.AddWithValue("@e", ev.Id);
+                cmd.Parameters.AddWithValue("@s", sector);
+                cmd.Parameters.AddWithValue("@q", quota);
+                cmd.ExecuteNonQuery();
+            }
+            ShowQuotaMessage($"Квоты сохранены: партер {pq}, VIP {vq}.", true);
+            AppLogger.Log(AppLogger.Info, "ManagerDashboard",
+                $"Квоты обновлены для «{ev.DisplayTitle}»: партер {pq}, VIP {vq}", _login);
+            LoadQuotaSelection();
+        }
+        catch (Exception ex)
+        {
+            ShowQuotaMessage($"Ошибка сохранения квот: {ex.Message}", false);
+            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Квоты (сохранение): {ex.Message}", _login);
+        }
+    }
+
+    private void BtnResetQuotas_Click(object? sender, RoutedEventArgs e)
+    {
+        if (CmbQuotaEvents.SelectedItem is not QuotaEventData ev) return;
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand("DELETE FROM event_sector_quotas WHERE event_id = @e", conn);
+            cmd.Parameters.AddWithValue("@e", ev.Id);
+            cmd.ExecuteNonQuery();
+            ShowQuotaMessage("Квоты сброшены — действует вместимость зала.", true);
+            AppLogger.Log(AppLogger.Info, "ManagerDashboard",
+                $"Квоты сброшены для «{ev.DisplayTitle}»", _login);
+            LoadQuotaSelection();
+        }
+        catch (Exception ex)
+        {
+            ShowQuotaMessage($"Ошибка сброса квот: {ex.Message}", false);
+        }
+    }
+
+    // ---------- Контроль на входе (сканирование QR) ----------
+
+    private void TxtQrPayload_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) ScanQr();
+    }
+
+    private void BtnScanQr_Click(object? sender, RoutedEventArgs e) => ScanQr();
+
+    private void ShowScanResult(string text, string colorHex, string? details)
+    {
+        TxtScanResult.Text = text;
+        TxtScanResult.Foreground = new SolidColorBrush(Color.Parse(colorHex));
+        TxtScanResult.IsVisible = true;
+        TxtScanDetails.Text = details ?? "";
+        TxtScanDetails.IsVisible = !string.IsNullOrWhiteSpace(details);
+    }
+
+    private void ScanQr()
+    {
+        string payload = TxtQrPayload?.Text?.Trim() ?? "";
+        if (payload.Length == 0)
+        {
+            ShowScanResult("Введите или отсканируйте QR-код билета.", "#FF6B6B", null);
+            return;
+        }
+
+        string[] parts = payload.Split('|');
+        if (parts.Length != 6 || parts[0] != "PR23-KTZ")
+        {
+            ShowScanResult("Некорректный формат QR-кода.", "#FF6B6B",
+                "Ожидается: PR23-KTZ|номер|покупатель|концерт|дата|подпись");
+            AppLogger.Log(AppLogger.Warn, "ManagerDashboard", "QR: некорректный формат отклонён", _login);
+            return;
+        }
+
+        string orderRef = parts[1];
+        string signature = parts[5];
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand(
+                @"SELECT o.id, o.order_datetime, o.status, o.total_amount,
+                         b.full_name AS buyer, e.artist_group_name,
+                         (SELECT COUNT(*) FROM ticket_order_seats s WHERE s.order_id = o.id) AS seats
+                  FROM ticket_orders o
+                  JOIN ticket_buyers b ON b.id = o.buyer_id
+                  JOIN concert_events e ON e.id = o.event_id
+                  WHERE o.order_reference = @ref", conn);
+            cmd.Parameters.AddWithValue("@ref", orderRef);
+            using var reader = cmd.ExecuteReader();
+            if (!reader.Read())
+            {
+                ShowScanResult("Билет не найден в базе данных.", "#FF6B6B", $"Номер: {orderRef}");
+                AppLogger.Log(AppLogger.Warn, "ManagerDashboard", $"QR: билет {orderRef} не найден", _login);
+                return;
+            }
+            long orderId = reader.GetInt64("id");
+            DateTime orderDate = reader.GetDateTime("order_datetime");
+            string status = reader.GetString("status");
+            decimal total = reader.GetDecimal("total_amount");
+            string buyer = reader.GetString("buyer");
+            string artist = reader.GetString("artist_group_name");
+            int seats = reader.GetInt32("seats");
+            reader.Close();
+
+            if (!TicketSignature.Verify(orderRef, orderDate, buyer, total, seats, signature))
+            {
+                ShowScanResult("НЕДЕЙСТВИТЕЛЬНЫЙ БИЛЕТ", "#FF6B6B",
+                    "Цифровая подпись SHA256 не совпадает — билет подделан или повреждён.");
+                AppLogger.Log(AppLogger.Warn, "ManagerDashboard",
+                    $"QR: неверная подпись по билету {orderRef}", _login);
+                return;
+            }
+
+            switch (status)
+            {
+                case OrderStatus.EntryPassed:
+                    ShowScanResult("Билет уже использован", "#FFD700",
+                        $"Контроль на входе ранее пройден. {artist} — {buyer}");
+                    AppLogger.Log(AppLogger.Info, "ManagerDashboard",
+                        $"QR: повторное предъявление {orderRef}", _login);
+                    break;
+                case OrderStatus.Refund:
+                    ShowScanResult("ПРОХОД ЗАПРЕЩЁН", "#FF6B6B",
+                        $"Билет возвращён покупателем. {artist} — {buyer}");
+                    AppLogger.Log(AppLogger.Warn, "ManagerDashboard",
+                        $"QR: возвратный билет {orderRef} предъявлен на входе", _login);
+                    break;
+                case OrderStatus.Issued:
+                    try
+                    {
+                        OrderService.PassEntryControl(orderId);
+                    }
+                    catch (Exception ex)
+                    {
+                        ShowScanResult("Ошибка при отметке прохода", "#FF6B6B", ex.Message);
+                        AppLogger.Log(AppLogger.Error, "ManagerDashboard",
+                            $"QR: PassEntryControl {orderRef}: {ex.Message}", _login);
+                        return;
+                    }
+                    ShowScanResult("ПРОХОД РАЗРЕШЁН", "#2BEE8C",
+                        $"{artist} — {buyer}. Билет {orderRef}, мест: {seats}, сумма: {total:0.00} ₽. Контроль на входе отмечен.");
+                    AppLogger.Log(AppLogger.Info, "ManagerDashboard",
+                        $"Контроль на входе пройден по билету {orderRef}", _login);
+                    TxtQrPayload.Text = "";
+                    LoadData();
+                    break;
+                default:
+                    ShowScanResult("Билет не выписан", "#FFD700",
+                        $"Статус «{status}». Проход возможен только по выписанному билету.");
+                    AppLogger.Log(AppLogger.Warn, "ManagerDashboard",
+                        $"QR: билет {orderRef} в статусе «{status}»", _login);
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowScanResult("Ошибка проверки билета", "#FF6B6B", ex.Message);
+            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"QR {orderRef}: {ex.Message}", _login);
+        }
+    }
+
+    // ---------- Логи ----------
+
+    private bool ApplyLogFilter(object item)
+    {
+        if (item is not LogEntryData entry) return false;
+
+        if (CmbLogLevel?.SelectedItem is string level && level != "Все" &&
+            !string.Equals(entry.Level, level, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        string search = TxtLogSearch?.Text?.Trim() ?? "";
+        if (search.Length > 0)
+        {
+            bool matches =
+                entry.Message.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                entry.Source.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                entry.Actor.Contains(search, StringComparison.OrdinalIgnoreCase);
+            if (!matches) return false;
+        }
+        return true;
+    }
+
+    private void CmbLogLevel_SelectionChanged(object? sender, SelectionChangedEventArgs e) => _logsView.Refresh();
+    private void TxtLogSearch_TextChanged(object? sender, TextChangedEventArgs e) => _logsView.Refresh();
+
+    private void BtnRefreshLogs_Click(object? sender, RoutedEventArgs e) => LoadLogs();
+
+    private void LoadLogs()
+    {
+        try
+        {
+            Logs.Clear();
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand(
+                @"SELECT id, created_at, level, source, message, COALESCE(actor, '—') AS actor
+                  FROM app_logs
+                  ORDER BY created_at DESC, id DESC
+                  LIMIT 200", conn);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                Logs.Add(new LogEntryData
+                {
+                    Id = reader.GetInt64("id"),
+                    CreatedAt = reader.GetDateTime("created_at"),
+                    Level = reader.GetString("level"),
+                    Source = reader.GetString("source"),
+                    Message = reader.GetString("message"),
+                    Actor = reader.GetString("actor")
+                });
+            _logsView.Refresh();
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Логи: {ex.Message}", _login);
+        }
+    }
+
+    // ---------- Профиль ----------
+
+    private void LoadProfile()
+    {
+        string login = _login ?? "";
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand(
+                @"SELECT u.full_name, u.login, r.name AS role
+                  FROM users u JOIN roles r ON r.id = u.role_id
+                  WHERE u.login = @l", conn);
+            cmd.Parameters.AddWithValue("@l", login);
+            using var reader = cmd.ExecuteReader();
+            if (reader.Read())
+            {
+                TxtProfileFullName.Text = reader.GetString("full_name");
+                TxtProfileLogin.Text = reader.GetString("login");
+                TxtProfileRole.Text = reader.GetString("role");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Профиль: {ex.Message}", _login);
+        }
+        TxtProfileFullName.Text = _name;
+        TxtProfileLogin.Text = string.IsNullOrWhiteSpace(login) ? "—" : login;
+        TxtProfileRole.Text = "Менеджер билетной программы";
     }
 
     private void BtnLogout_Click(object? sender, RoutedEventArgs e) { new MainWindow().Show(); this.Close(); }

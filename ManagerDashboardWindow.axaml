@@ -49,7 +49,13 @@
                 </StackPanel>
 
                 <StackPanel Grid.Row="1" Spacing="6" Margin="0,38,0,0">
-                    <Button Classes="nav" Content="🎟  Заказы"/>
+                    <Button Classes="nav" Content="🎟  Заказы" Click="ShowOrders_Click"/>
+                    <Button Classes="nav" Content="🏟  Залы" Click="ShowHalls_Click"/>
+                    <Button Classes="nav" Content="📊  Статистика" Click="ShowStats_Click"/>
+                    <Button Classes="nav" Content="🎫  Квоты мест" Click="ShowQuotas_Click"/>
+                    <Button Classes="nav" Content="🔍  Контроль на входе" Click="ShowScanner_Click"/>
+                    <Button Classes="nav" Content="📜  Логи" Click="ShowLogs_Click"/>
+                    <Button Classes="nav" Content="👤  Профиль" Click="ShowProfile_Click"/>
                 </StackPanel>
 
                 <StackPanel Grid.Row="2" Spacing="12">
@@ -71,7 +77,7 @@
                            Foreground="White" VerticalAlignment="Center"/>
             </Border>
 
-            <Grid Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *, Auto">
+            <Grid x:Name="PanelOrders" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *, Auto">
 
                 <!-- Панель инструментов: заголовок, поиск, фильтры, обновить -->
                 <Grid ColumnDefinitions="Auto, *, Auto, Auto, Auto, Auto" Margin="4,0,4,14">
@@ -155,6 +161,217 @@
                 <TextBlock x:Name="TxtMessage" Grid.Row="2" Text="" Foreground="#2BEE8C"
                            FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="False"
                            Margin="4,12,4,0"/>
+            </Grid>
+
+            <!-- ──────── Панель: Залы ──────── -->
+            <Grid x:Name="PanelHalls" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
+                <StackPanel Orientation="Horizontal" Spacing="14" Margin="4,0,4,14">
+                    <TextBlock Text="Концертные залы" FontSize="19" FontWeight="Bold"
+                               Foreground="White" VerticalAlignment="Center"/>
+                    <Button Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
+                            Padding="16,8" CornerRadius="8" Click="BtnRefreshHalls_Click"
+                            VerticalAlignment="Center"/>
+                </StackPanel>
+                <DataGrid x:Name="GridHalls" Grid.Row="1" AutoGenerateColumns="False"
+                          IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
+                          Foreground="#E6E6F0" BorderBrush="#2E2E46"
+                          GridLinesVisibility="None" HeadersVisibility="Column">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="50"/>
+                        <DataGridTextColumn Header="Название зала" Binding="{Binding HallName}" Width="*"/>
+                        <DataGridTextColumn Header="Город" Binding="{Binding City}" Width="160"/>
+                        <DataGridTextColumn Header="Партер" Binding="{Binding ParterreCapacity}" Width="90"/>
+                        <DataGridTextColumn Header="VIP" Binding="{Binding VipCapacity}" Width="90"/>
+                        <DataGridTextColumn Header="Аренда (₽/день)" Binding="{Binding RentPerDay, StringFormat='{}{0:N0}'}" Width="150"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+
+            <!-- ──────── Панель: Статистика ──────── -->
+            <Grid x:Name="PanelStats" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
+                <StackPanel Orientation="Horizontal" Spacing="14" Margin="4,0,4,14">
+                    <TextBlock Text="Статистика продаж" FontSize="19" FontWeight="Bold"
+                               Foreground="White" VerticalAlignment="Center"/>
+                    <Button Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
+                            Padding="16,8" CornerRadius="8" Click="BtnRefreshStats_Click"
+                            VerticalAlignment="Center"/>
+                </StackPanel>
+                <ScrollViewer Grid.Row="1">
+                    <StackPanel Spacing="14">
+                        <StackPanel Orientation="Horizontal" Spacing="18">
+                            <Border Background="#17172A" CornerRadius="14" Padding="18,14" BorderBrush="#2E2E46" BorderThickness="1" Width="280">
+                                <StackPanel>
+                                    <TextBlock Text="ОБЩАЯ ВЫРУЧКА" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
+                                    <TextBlock x:Name="TxtStatRevenue" Text="0 ₽" FontSize="22" FontWeight="Black" Foreground="#FFD700"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Background="#17172A" CornerRadius="14" Padding="18,14" BorderBrush="#2E2E46" BorderThickness="1" Width="220">
+                                <StackPanel>
+                                    <TextBlock Text="БИЛЕТОВ ПРОДАНО" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
+                                    <TextBlock x:Name="TxtStatTickets" Text="0" FontSize="22" FontWeight="Black" Foreground="#2BEE8C"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Background="#17172A" CornerRadius="14" Padding="18,14" BorderBrush="#2E2E46" BorderThickness="1" Width="220">
+                                <StackPanel>
+                                    <TextBlock Text="СРЕДНИЙ ЧЕК" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
+                                    <TextBlock x:Name="TxtStatAvgCheck" Text="0 ₽" FontSize="22" FontWeight="Black" Foreground="#9EC1FF"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <TextBlock Text="Заказы по статусам" FontSize="15" FontWeight="Bold" Foreground="White"/>
+                        <DataGrid x:Name="GridStatsByStatus" Height="170" AutoGenerateColumns="False"
+                                  IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
+                                  Foreground="#E6E6F0" BorderBrush="#2E2E46"
+                                  GridLinesVisibility="None" HeadersVisibility="Column">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Статус" Binding="{Binding Status}" Width="*"/>
+                                <DataGridTextColumn Header="Заказов" Binding="{Binding Count}" Width="120"/>
+                                <DataGridTextColumn Header="Сумма" Binding="{Binding Sum, StringFormat='{}{0:N0} ₽'}" Width="160"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <TextBlock Text="Сборы по концертам" FontSize="15" FontWeight="Bold" Foreground="White"/>
+                        <DataGrid x:Name="GridStatsByConcert" Height="260" AutoGenerateColumns="False"
+                                  IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
+                                  Foreground="#E6E6F0" BorderBrush="#2E2E46"
+                                  GridLinesVisibility="None" HeadersVisibility="Column">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Концерт" Binding="{Binding ArtistName}" Width="*"/>
+                                <DataGridTextColumn Header="Дата" Binding="{Binding EventDate, StringFormat='{}{0:dd.MM.yyyy}'}" Width="110"/>
+                                <DataGridTextColumn Header="Заказов" Binding="{Binding OrdersCount}" Width="90"/>
+                                <DataGridTextColumn Header="Выручка" Binding="{Binding Revenue, StringFormat='{}{0:N0} ₽'}" Width="150"/>
+                                <DataGridTextColumn Header="Билетов" Binding="{Binding Tickets}" Width="90"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- ──────── Панель: Квоты мест ──────── -->
+            <Grid x:Name="PanelQuotas" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
+                <StackPanel Orientation="Horizontal" Spacing="14" Margin="4,0,4,14">
+                    <TextBlock Text="Управление квотами мест" FontSize="19" FontWeight="Bold"
+                               Foreground="White" VerticalAlignment="Center"/>
+                    <Button Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
+                            Padding="16,8" CornerRadius="8" Click="BtnRefreshQuotas_Click"
+                            VerticalAlignment="Center"/>
+                </StackPanel>
+                <Grid Grid.Row="1" ColumnDefinitions="460, *">
+                    <StackPanel Spacing="12" Margin="4,0,18,0">
+                        <TextBlock Text="СОБЫТИЕ" FontSize="11" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
+                        <ComboBox x:Name="CmbQuotaEvents" HorizontalAlignment="Stretch" Height="42">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="local:QuotaEventData">
+                                    <TextBlock Text="{Binding DisplayTitle}"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock x:Name="TxtQuotaHallInfo" Text="Зал: —" Foreground="#C9C9D9" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="TxtQuotaCapacity" Text="Вместимость зала: —" Foreground="#8F8FA6"/>
+                        <TextBlock x:Name="TxtQuotaSold" Text="Продано: —" Foreground="#8F8FA6"/>
+                        <TextBlock x:Name="TxtQuotaFree" Text="Свободно сейчас: —" Foreground="#2BEE8C" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <Border Grid.Column="1" Background="#17172A" CornerRadius="14" Padding="22" BorderBrush="#2E2E46" BorderThickness="1"
+                            HorizontalAlignment="Left" VerticalAlignment="Top" Width="420">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="КВОТА НА ПРОДАЖУ" FontSize="11" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
+                            <TextBlock Text="Сколько мест сектора доступно к продаже на выбранное событие. Пусто/0 после сброса = вместимость зала."
+                                       Foreground="#7A7A93" FontSize="12" TextWrapping="Wrap"/>
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="ПАРТЕР" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                    <TextBox x:Name="TxtQuotaParterre" Width="150" Height="42" FontSize="16"
+                                             Background="#22223A" Foreground="White" BorderBrush="#2E2E46" CornerRadius="9" Padding="10,8"/>
+                                </StackPanel>
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="VIP" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                    <TextBox x:Name="TxtQuotaVip" Width="150" Height="42" FontSize="16"
+                                             Background="#22223A" Foreground="White" BorderBrush="#2E2E46" CornerRadius="9" Padding="10,8"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <Button Content="Сохранить квоты" Click="BtnSaveQuotas_Click"
+                                    Background="#FFD700" Foreground="#121212" FontSize="14" FontWeight="SemiBold"
+                                    Padding="18,11" CornerRadius="10" HorizontalAlignment="Stretch"/>
+                            <Button Content="Сбросить к вместимости зала" Click="BtnResetQuotas_Click"
+                                    Background="Transparent" Foreground="#FF9B9B" BorderBrush="#3A3A55" BorderThickness="1"
+                                    Padding="14,10" CornerRadius="10" HorizontalAlignment="Stretch"/>
+                            <TextBlock x:Name="TxtQuotaMessage" Text="" Foreground="#2BEE8C" FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="False"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- ──────── Панель: Контроль на входе ──────── -->
+            <Grid x:Name="PanelScanner" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
+                <TextBlock Text="Контроль на входе — сканирование QR" FontSize="19" FontWeight="Bold"
+                           Foreground="White" Margin="4,0,4,14"/>
+                <StackPanel Grid.Row="1" Spacing="14" MaxWidth="680" HorizontalAlignment="Left">
+                    <TextBlock Text="Наведите USB-сканер на QR-код билета — код будет введён автоматически. Либо вставьте содержимое QR в поле вручную и нажмите Enter."
+                               Foreground="#8F8FA6" TextWrapping="Wrap"/>
+                    <TextBox x:Name="TxtQrPayload" Height="46" FontSize="14"
+                             PlaceholderText="PR23-KTZ|PR23-KTZ-2026-00000|Покупатель|Концерт|2026-12-05 20:00|подпись…"
+                             Background="#22223A" Foreground="White" BorderBrush="#2E2E46" CornerRadius="10" Padding="12,10"
+                             KeyDown="TxtQrPayload_KeyDown"/>
+                    <Button Content="Проверить и пропустить" Click="BtnScanQr_Click"
+                            Background="#2BEE8C" Foreground="#121212" FontSize="15" FontWeight="Bold"
+                            Padding="18,12" CornerRadius="10" HorizontalAlignment="Left"/>
+                    <TextBlock x:Name="TxtScanResult" Text="" FontSize="20" FontWeight="Black" TextWrapping="Wrap" IsVisible="False"/>
+                    <TextBlock x:Name="TxtScanDetails" Text="" Foreground="#C9C9D9" TextWrapping="Wrap" IsVisible="False"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ──────── Панель: Логи ──────── -->
+            <Grid x:Name="PanelLogs" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
+                <Grid ColumnDefinitions="Auto, Auto, Auto, Auto, *" Margin="4,0,4,14">
+                    <TextBlock Text="Логи приложения" FontSize="19" FontWeight="Bold"
+                               Foreground="White" VerticalAlignment="Center"/>
+                    <ComboBox Grid.Column="1" x:Name="CmbLogLevel" Width="130" Height="38" Margin="16,0,10,0"
+                              VerticalAlignment="Center" SelectionChanged="CmbLogLevel_SelectionChanged"/>
+                    <TextBox Grid.Column="2" x:Name="TxtLogSearch" Width="260" Height="38"
+                             PlaceholderText="Поиск по сообщению, источнику, актору…"
+                             Background="#22223A" Foreground="White" BorderBrush="#2E2E46" CornerRadius="9"
+                             Padding="10,8" FontSize="13" VerticalAlignment="Center"
+                             TextChanged="TxtLogSearch_TextChanged"/>
+                    <Button Grid.Column="3" Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
+                            Padding="16,8" CornerRadius="8" Click="BtnRefreshLogs_Click" Margin="10,0,0,0"
+                            VerticalAlignment="Center"/>
+                </Grid>
+                <DataGrid x:Name="GridLogs" Grid.Row="1" AutoGenerateColumns="False"
+                          IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
+                          Foreground="#E6E6F0" BorderBrush="#2E2E46"
+                          GridLinesVisibility="None" HeadersVisibility="Column">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Когда" Binding="{Binding CreatedAt, StringFormat='{}{0:dd.MM.yyyy HH:mm:ss}'}" Width="170"/>
+                        <DataGridTextColumn Header="Уровень" Binding="{Binding Level}" Width="80"/>
+                        <DataGridTextColumn Header="Источник" Binding="{Binding Source}" Width="150"/>
+                        <DataGridTextColumn Header="Сообщение" Binding="{Binding Message}" Width="*"/>
+                        <DataGridTextColumn Header="Кто" Binding="{Binding Actor}" Width="150"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+
+            <!-- ──────── Панель: Профиль ──────── -->
+            <Grid x:Name="PanelProfile" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
+                <TextBlock Text="Мой профиль" FontSize="19" FontWeight="Bold"
+                           Foreground="White" Margin="4,0,4,14"/>
+                <Border Grid.Row="1" Background="#17172A" CornerRadius="18" Padding="30" BorderBrush="#2E2E46" BorderThickness="1"
+                        HorizontalAlignment="Left" VerticalAlignment="Top" Width="480">
+                    <StackPanel Spacing="14">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="ФИО" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
+                            <TextBlock x:Name="TxtProfileFullName" Text="—" FontSize="20" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="ЛОГИН" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
+                            <TextBlock x:Name="TxtProfileLogin" Text="—" FontSize="16" Foreground="#E6E6F0"/>
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="РОЛЬ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
+                            <TextBlock x:Name="TxtProfileRole" Text="—" FontSize="16" Foreground="#FFD700" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
             </Grid>
         </Grid>
     </Grid>

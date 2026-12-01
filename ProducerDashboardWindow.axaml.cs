@@ -50,11 +50,37 @@ public class ProducerEventData
     public string ImageName => string.IsNullOrWhiteSpace(ImagePath) ? "—" : ImagePath;
 }
 
+
+/// <summary>Заявка на согласование площадки.</summary>
+public class VenueRequestData
+{
+    public int Id { get; set; }
+    public string HallName { get; set; } = "";
+    public string ArtistName { get; set; } = "";
+    public DateTime EventDate { get; set; }
+    public string Status { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>Сохранённая смета райдера.</summary>
+public class RiderEstimateData
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public decimal Total { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
 public partial class ProducerDashboardWindow : Window
 {
     public ObservableCollection<HallData> Halls { get; set; } = new();
     public ObservableCollection<FeeData> Fees { get; set; } = new();
     public ObservableCollection<ProducerEventData> Concerts { get; set; } = new();
+    public ObservableCollection<VenueRequestData> VenueRequests { get; } = new();
+    public ObservableCollection<RiderEstimateData> RiderEstimates { get; } = new();
+
+    private string? _login;
+    private decimal _riderTotal;
 
     /// <summary>Id концерта, который редактируется; null — режим создания нового.</summary>
     private int? _editingEventId;
@@ -69,11 +95,14 @@ public partial class ProducerDashboardWindow : Window
     {
         InitializeComponent();
         this.DataContext = this;
-        this.Opened += (s, e) => { LoadData(); LoadFees(); LoadConcerts(); UpdateImagePreview(TxtImagePath.Text); };
+        GridVenueRequests.ItemsSource = VenueRequests;
+        GridRiderEstimates.ItemsSource = RiderEstimates;
+        this.Opened += (s, e) => { LoadData(); LoadFees(); LoadConcerts(); LoadVenueRequests(); LoadRiderEstimates(); LoadProfile(); UpdateImagePreview(TxtImagePath.Text); };
     }
 
-    public ProducerDashboardWindow(string name) : this()
+    public ProducerDashboardWindow(string name, string? login = null) : this()
     {
+        _login = login;
         TxtUserName.Text = name;
     }
 
@@ -102,6 +131,8 @@ public partial class ProducerDashboardWindow : Window
             }
             Halls.Clear();
             foreach (var hall in tempList) Halls.Add(hall);
+            CmbVenueHalls.ItemsSource = Halls;
+            if (CmbVenueHalls.SelectedIndex < 0 && Halls.Count > 0) CmbVenueHalls.SelectedIndex = 0;
         }
         catch (Exception ex) { Console.WriteLine(ex.Message); }
     }
@@ -207,20 +238,35 @@ public partial class ProducerDashboardWindow : Window
 
     // ---------- Переключение панелей ----------
 
+    private void HideAllPanels()
+    {
+        PanelHalls.IsVisible = false; PanelConcerts.IsVisible = false; PanelCreateEvent.IsVisible = false; PanelFees.IsVisible = false;
+        PanelVenue.IsVisible = false; PanelRider.IsVisible = false; PanelProfile.IsVisible = false;
+    }
+
     private void ShowHalls_Click(object? sender, RoutedEventArgs e)
-    { PanelHalls.IsVisible = true; PanelConcerts.IsVisible = false; PanelCreateEvent.IsVisible = false; PanelFees.IsVisible = false; }
+    { HideAllPanels(); PanelHalls.IsVisible = true; }
 
     private void ShowConcerts_Click(object? sender, RoutedEventArgs e)
-    { PanelHalls.IsVisible = false; PanelConcerts.IsVisible = true; PanelCreateEvent.IsVisible = false; PanelFees.IsVisible = false; LoadConcerts(); }
+    { HideAllPanels(); PanelConcerts.IsVisible = true; LoadConcerts(); }
 
     private void ShowCreateEvent_Click(object? sender, RoutedEventArgs e)
     {
-        PanelHalls.IsVisible = false; PanelConcerts.IsVisible = false; PanelCreateEvent.IsVisible = true; PanelFees.IsVisible = false;
+        HideAllPanels(); PanelCreateEvent.IsVisible = true;
         ResetEventForm();
     }
 
     private void ShowFees_Click(object? sender, RoutedEventArgs e)
-    { PanelHalls.IsVisible = false; PanelConcerts.IsVisible = false; PanelCreateEvent.IsVisible = false; PanelFees.IsVisible = true; LoadFees(); }
+    { HideAllPanels(); PanelFees.IsVisible = true; LoadFees(); }
+
+    private void ShowVenue_Click(object? sender, RoutedEventArgs e)
+    { HideAllPanels(); PanelVenue.IsVisible = true; if (CmbVenueHalls.SelectedIndex < 0 && CmbVenueHalls.Items.Count == 0 && Halls.Count > 0) CmbVenueHalls.SelectedIndex = 0; LoadVenueRequests(); }
+
+    private void ShowRider_Click(object? sender, RoutedEventArgs e)
+    { HideAllPanels(); PanelRider.IsVisible = true; LoadRiderEstimates(); }
+
+    private void ShowProfile_Click(object? sender, RoutedEventArgs e)
+    { HideAllPanels(); PanelProfile.IsVisible = true; LoadProfile(); }
 
     private void BtnRefreshFees_Click(object? sender, RoutedEventArgs e) => LoadFees();
     private void BtnRefreshHalls_Click(object? sender, RoutedEventArgs e) => LoadData();
@@ -710,6 +756,265 @@ public partial class ProducerDashboardWindow : Window
         TxtMessage.Text = message;
         TxtMessage.Foreground = isSuccess ? Brushes.LightGreen : Brushes.Red;
         TxtMessage.IsVisible = true;
+    }
+
+    // ---------- Согласование площадок ----------
+
+    private void ShowVenueMessage(string text, bool ok)
+    {
+        TxtVenueMessage.Text = text;
+        TxtVenueMessage.Foreground = ok ? Brushes.LightGreen : Brushes.Red;
+        TxtVenueMessage.IsVisible = true;
+    }
+
+    private void BtnRefreshVenue_Click(object? sender, RoutedEventArgs e) => LoadVenueRequests();
+
+    private void LoadVenueRequests()
+    {
+        try
+        {
+            VenueRequests.Clear();
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand(
+                @"SELECT v.id, h.hall_name, v.artist_name, v.event_date, v.status, v.created_at
+                  FROM venue_requests v
+                  JOIN concert_halls h ON h.id = v.hall_id
+                  ORDER BY v.created_at DESC", conn);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                VenueRequests.Add(new VenueRequestData
+                {
+                    Id = reader.GetInt32("id"),
+                    HallName = reader.GetString("hall_name"),
+                    ArtistName = reader.GetString("artist_name"),
+                    EventDate = reader.GetDateTime("event_date"),
+                    Status = reader.GetString("status"),
+                    CreatedAt = reader.GetDateTime("created_at")
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowVenueMessage($"Ошибка загрузки заявок: {ex.Message}", false);
+            AppLogger.Log(AppLogger.Error, "ProducerDashboard", $"Согласование площадок (загрузка): {ex.Message}", _login);
+        }
+    }
+
+    private void BtnCreateVenueRequest_Click(object? sender, RoutedEventArgs e)
+    {
+        if (CmbVenueHalls.SelectedItem is not HallData hall)
+        { ShowVenueMessage("Выберите площадку.", false); return; }
+        string artist = TxtVenueArtist.Text?.Trim() ?? "";
+        if (artist.Length == 0)
+        { ShowVenueMessage("Укажите мероприятие.", false); return; }
+        string dateText = TxtVenueDate.Text?.Trim() ?? "";
+        string[] formats = { "dd.MM.yyyy HH:mm", "d.MM.yyyy HH:mm", "dd.MM.yyyy", "d.MM.yyyy" };
+        if (!DateTime.TryParseExact(dateText, formats, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out DateTime eventDate))
+        { ShowVenueMessage("Дата: формат дд.мм.гггг чч:мм, например 20.03.2027 20:00.", false); return; }
+
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand(
+                @"INSERT INTO venue_requests (hall_id, artist_name, event_date, comment, status)
+                  VALUES (@h, @a, @d, @c, 'На согласовании')", conn);
+            cmd.Parameters.AddWithValue("@h", hall.Id);
+            cmd.Parameters.AddWithValue("@a", artist);
+            cmd.Parameters.AddWithValue("@d", eventDate);
+            string comment = TxtVenueComment.Text?.Trim() ?? "";
+            cmd.Parameters.AddWithValue("@c", comment.Length == 0 ? DBNull.Value : comment);
+            cmd.ExecuteNonQuery();
+
+            ShowVenueMessage($"Заявка на площадку «{hall.HallName}» создана и отправлена на согласование.", true);
+            AppLogger.Log(AppLogger.Info, "ProducerDashboard",
+                $"Создана заявка на площадку: «{hall.HallName}», «{artist}», {eventDate:dd.MM.yyyy HH:mm}", _login);
+            TxtVenueArtist.Text = "";
+            TxtVenueDate.Text = "";
+            TxtVenueComment.Text = "";
+            LoadVenueRequests();
+        }
+        catch (Exception ex)
+        {
+            ShowVenueMessage($"Ошибка создания заявки: {ex.Message}", false);
+            AppLogger.Log(AppLogger.Error, "ProducerDashboard", $"Согласование площадок (создание): {ex.Message}", _login);
+        }
+    }
+
+    private void VenueSetStatus(object? sender, string status)
+    {
+        if (sender is not Button btn || btn.Tag is not int id) return;
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand("UPDATE venue_requests SET status = @s WHERE id = @id", conn);
+            cmd.Parameters.AddWithValue("@s", status);
+            cmd.Parameters.AddWithValue("@id", id);
+            cmd.ExecuteNonQuery();
+            LoadVenueRequests();
+            AppLogger.Log(AppLogger.Info, "ProducerDashboard",
+                $"Заявка на площадку #{id}: статус «{status}»", _login);
+        }
+        catch (Exception ex)
+        {
+            ShowVenueMessage($"Ошибка изменения статуса: {ex.Message}", false);
+            AppLogger.Log(AppLogger.Error, "ProducerDashboard", $"Согласование площадок (статус): {ex.Message}", _login);
+        }
+    }
+
+    private void BtnVenueApprove_Click(object? sender, RoutedEventArgs e) => VenueSetStatus(sender, "Согласована");
+    private void BtnVenueReject_Click(object? sender, RoutedEventArgs e) => VenueSetStatus(sender, "Отклонена");
+
+    // ---------- Смета райдера ----------
+
+    private static decimal ParseAmount(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return 0m;
+        string value = text.Trim().Replace(" ", "").Replace("₽", "");
+        var ru = CultureInfo.GetCultureInfo("ru-RU");
+        if (decimal.TryParse(value, NumberStyles.Number, ru, out decimal d)) return d;
+        if (decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out d)) return d;
+        return 0m;
+    }
+
+    private void RiderAmount_TextChanged(object? sender, Avalonia.Controls.TextChangedEventArgs e) => UpdateRiderTotal();
+
+    private void UpdateRiderTotal()
+    {
+        decimal total =
+            ParseAmount(TxtRiderSound.Text) + ParseAmount(TxtRiderLight.Text) +
+            ParseAmount(TxtRiderBackline.Text) + ParseAmount(TxtRiderTransport.Text) +
+            ParseAmount(TxtRiderAccommodation.Text) + ParseAmount(TxtRiderCatering.Text) +
+            ParseAmount(TxtRiderInsurance.Text) + ParseAmount(TxtRiderOther.Text);
+        _riderTotal = total;
+        TxtRiderTotal.Text = $"{total:N2} ₽";
+    }
+
+    private void ShowRiderMessage(string text, bool ok)
+    {
+        TxtRiderMessage.Text = text;
+        TxtRiderMessage.Foreground = ok ? Brushes.LightGreen : Brushes.Red;
+        TxtRiderMessage.IsVisible = true;
+    }
+
+    private void BtnRefreshRider_Click(object? sender, RoutedEventArgs e) => LoadRiderEstimates();
+
+    private void LoadRiderEstimates()
+    {
+        try
+        {
+            RiderEstimates.Clear();
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand(
+                "SELECT id, title, total, created_at FROM rider_estimates ORDER BY created_at DESC", conn);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                RiderEstimates.Add(new RiderEstimateData
+                {
+                    Id = reader.GetInt32("id"),
+                    Title = reader.GetString("title"),
+                    Total = reader.GetDecimal("total"),
+                    CreatedAt = reader.GetDateTime("created_at")
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowRiderMessage($"Ошибка загрузки смет: {ex.Message}", false);
+            AppLogger.Log(AppLogger.Error, "ProducerDashboard", $"Смета райдера (загрузка): {ex.Message}", _login);
+        }
+    }
+
+    private void BtnSaveRider_Click(object? sender, RoutedEventArgs e)
+    {
+        string title = TxtRiderTitle.Text?.Trim() ?? "";
+        if (title.Length == 0)
+        { ShowRiderMessage("Укажите мероприятие.", false); return; }
+        UpdateRiderTotal();
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand(
+                @"INSERT INTO rider_estimates
+                    (title, sound, light, backline, transport, accommodation, catering, insurance, other, total)
+                  VALUES (@t, @s, @l, @b, @tr, @ac, @ca, @i, @o, @total)", conn);
+            cmd.Parameters.AddWithValue("@t", title);
+            cmd.Parameters.AddWithValue("@s", ParseAmount(TxtRiderSound.Text));
+            cmd.Parameters.AddWithValue("@l", ParseAmount(TxtRiderLight.Text));
+            cmd.Parameters.AddWithValue("@b", ParseAmount(TxtRiderBackline.Text));
+            cmd.Parameters.AddWithValue("@tr", ParseAmount(TxtRiderTransport.Text));
+            cmd.Parameters.AddWithValue("@ac", ParseAmount(TxtRiderAccommodation.Text));
+            cmd.Parameters.AddWithValue("@ca", ParseAmount(TxtRiderCatering.Text));
+            cmd.Parameters.AddWithValue("@i", ParseAmount(TxtRiderInsurance.Text));
+            cmd.Parameters.AddWithValue("@o", ParseAmount(TxtRiderOther.Text));
+            cmd.Parameters.AddWithValue("@total", _riderTotal);
+            cmd.ExecuteNonQuery();
+
+            ShowRiderMessage($"Смета «{title}» сохранена (итого {_riderTotal:N2} ₽).", true);
+            AppLogger.Log(AppLogger.Info, "ProducerDashboard",
+                $"Сохранена смета райдера «{title}», итого {_riderTotal:0.00} ₽", _login);
+            TxtRiderTitle.Text = "";
+            foreach (var box in new[] { TxtRiderSound, TxtRiderLight, TxtRiderBackline, TxtRiderTransport,
+                                        TxtRiderAccommodation, TxtRiderCatering, TxtRiderInsurance, TxtRiderOther })
+                box.Text = "0";
+            LoadRiderEstimates();
+        }
+        catch (Exception ex)
+        {
+            ShowRiderMessage($"Ошибка сохранения сметы: {ex.Message}", false);
+            AppLogger.Log(AppLogger.Error, "ProducerDashboard", $"Смета райдера (сохранение): {ex.Message}", _login);
+        }
+    }
+
+    private void BtnRiderDelete_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not int id) return;
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand("DELETE FROM rider_estimates WHERE id = @id", conn);
+            cmd.Parameters.AddWithValue("@id", id);
+            cmd.ExecuteNonQuery();
+            LoadRiderEstimates();
+            AppLogger.Log(AppLogger.Info, "ProducerDashboard", $"Смета райдера #{id} удалена", _login);
+        }
+        catch (Exception ex)
+        {
+            ShowRiderMessage($"Ошибка удаления сметы: {ex.Message}", false);
+        }
+    }
+
+    // ---------- Профиль ----------
+
+    private void LoadProfile()
+    {
+        string login = _login ?? "";
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand(
+                @"SELECT u.full_name, u.login, r.name AS role
+                  FROM users u JOIN roles r ON r.id = u.role_id
+                  WHERE u.login = @l", conn);
+            cmd.Parameters.AddWithValue("@l", login);
+            using var reader = cmd.ExecuteReader();
+            if (reader.Read())
+            {
+                TxtProfileFullName.Text = reader.GetString("full_name");
+                TxtProfileLogin.Text = reader.GetString("login");
+                TxtProfileRole.Text = reader.GetString("role");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Log(AppLogger.Error, "ProducerDashboard", $"Профиль: {ex.Message}", _login);
+        }
+        TxtProfileFullName.Text = TxtUserName.Text;
+        TxtProfileLogin.Text = string.IsNullOrWhiteSpace(login) ? "—" : login;
+        TxtProfileRole.Text = "Продюсер гастрольных туров";
     }
 
     private void BtnLogout_Click(object? sender, RoutedEventArgs e) { new MainWindow().Show(); this.Close(); }
