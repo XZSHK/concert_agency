@@ -45,6 +45,9 @@
                     <Button Classes="nav" Content="🎤  Создать концерт" Click="ShowCreateEvent_Click"/>
                     <Button Classes="nav" Content="🎶  Концерты и афиши" Click="ShowConcerts_Click"/>
                     <Button Classes="nav" Content="💰  Гонорары" Click="ShowFees_Click"/>
+                    <Button Classes="nav" Content="🤝  Согласование площадок" Click="ShowVenue_Click"/>
+                    <Button Classes="nav" Content="🧰  Смета райдера" Click="ShowRider_Click"/>
+                    <Button Classes="nav" Content="👤  Профиль" Click="ShowProfile_Click"/>
                 </StackPanel>
 
                 <StackPanel Grid.Row="2" Spacing="12">
@@ -298,6 +301,185 @@
                         <DataGridTextColumn Header="Гонорар (30%)" Binding="{Binding Fee, StringFormat='{}{0:N0} ₽'}" Width="170"/>
                     </DataGrid.Columns>
                 </DataGrid>
+            </Grid>
+
+            <!-- ──────── Панель: Согласование площадок ──────── -->
+            <Grid x:Name="PanelVenue" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
+                <StackPanel Orientation="Horizontal" Spacing="14" Margin="4,0,4,14">
+                    <TextBlock Text="Согласование площадок" FontSize="19" FontWeight="Bold"
+                               Foreground="White" VerticalAlignment="Center"/>
+                    <Button Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
+                            Padding="16,8" CornerRadius="8" Click="BtnRefreshVenue_Click"
+                            VerticalAlignment="Center"/>
+                </StackPanel>
+                <Grid Grid.Row="1" ColumnDefinitions="400, *">
+                    <ScrollViewer>
+                        <Border Background="#17172A" CornerRadius="14" Padding="20" BorderBrush="#2E2E46" BorderThickness="1"
+                                HorizontalAlignment="Left" Width="380">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="НОВАЯ ЗАЯВКА" FontSize="11" FontWeight="Bold" Foreground="#FFD700" LetterSpacing="1"/>
+                                <TextBlock Text="ПЛОЩАДКА" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                <ComboBox x:Name="CmbVenueHalls" HorizontalAlignment="Stretch" Height="42">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="local:HallData">
+                                            <TextBlock Text="{Binding HallName}"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBlock Text="МЕРОПРИЯТИЕ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                <TextBox x:Name="TxtVenueArtist" PlaceholderText="Например: TIDAL ECHO — тур"
+                                         Height="42" CornerRadius="10" Background="#22223A" Foreground="White"
+                                         BorderBrush="#2E2E46" FontSize="13" Padding="12,10"/>
+                                <TextBlock Text="ДАТА И ВРЕМЯ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                <TextBox x:Name="TxtVenueDate" PlaceholderText="20.03.2027 20:00"
+                                         Height="42" CornerRadius="10" Background="#22223A" Foreground="White"
+                                         BorderBrush="#2E2E46" FontSize="13" Padding="12,10"/>
+                                <TextBlock Text="КОММЕНТАРИЙ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                <TextBox x:Name="TxtVenueComment" PlaceholderText="Необязательно"
+                                         Height="42" CornerRadius="10" Background="#22223A" Foreground="White"
+                                         BorderBrush="#2E2E46" FontSize="13" Padding="12,10"/>
+                                <Button Content="Создать заявку" Click="BtnCreateVenueRequest_Click"
+                                        Background="#FFD700" Foreground="#121212" FontSize="14" FontWeight="SemiBold"
+                                        Padding="16,12" CornerRadius="10" HorizontalAlignment="Stretch"/>
+                                <TextBlock x:Name="TxtVenueMessage" Text="" TextWrapping="Wrap"
+                                           FontWeight="SemiBold" IsVisible="False"/>
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                    <DataGrid x:Name="GridVenueRequests" Grid.Column="1" Margin="18,0,0,0"
+                              AutoGenerateColumns="False" IsReadOnly="True"
+                              Background="#17172A" RowBackground="#17172A" Foreground="#E6E6F0"
+                              BorderBrush="#2E2E46" GridLinesVisibility="None" HeadersVisibility="Column">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Площадка" Binding="{Binding HallName}" Width="*"/>
+                            <DataGridTextColumn Header="Мероприятие" Binding="{Binding ArtistName}" Width="*"/>
+                            <DataGridTextColumn Header="Дата" Binding="{Binding EventDate, StringFormat='{}{0:dd.MM.yyyy HH:mm}'}" Width="140"/>
+                            <DataGridTextColumn Header="Статус" Binding="{Binding Status}" Width="150"/>
+                            <DataGridTextColumn Header="Создана" Binding="{Binding CreatedAt, StringFormat='{}{0:dd.MM.yyyy}'}" Width="110"/>
+                            <DataGridTemplateColumn Header="Действия" Width="220">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="local:VenueRequestData">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4">
+                                            <Button Content="Согласовать" Background="#2BEE8C" Foreground="#121212"
+                                                    FontSize="11" FontWeight="SemiBold" Padding="10,6" CornerRadius="6"
+                                                    Click="BtnVenueApprove_Click" Tag="{Binding Id}"/>
+                                            <Button Content="Отклонить" Background="#3A2430" Foreground="#FF6B6B"
+                                                    FontSize="11" Padding="10,6" CornerRadius="6"
+                                                    Click="BtnVenueReject_Click" Tag="{Binding Id}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Grid>
+
+            <!-- ──────── Панель: Смета райдера ──────── -->
+            <Grid x:Name="PanelRider" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
+                <StackPanel Orientation="Horizontal" Spacing="14" Margin="4,0,4,14">
+                    <TextBlock Text="Расчёт сметы райдера" FontSize="19" FontWeight="Bold"
+                               Foreground="White" VerticalAlignment="Center"/>
+                    <Button Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
+                            Padding="16,8" CornerRadius="8" Click="BtnRefreshRider_Click"
+                            VerticalAlignment="Center"/>
+                </StackPanel>
+                <Grid Grid.Row="1" ColumnDefinitions="400, *">
+                    <ScrollViewer>
+                        <Border Background="#17172A" CornerRadius="14" Padding="20" BorderBrush="#2E2E46" BorderThickness="1"
+                                HorizontalAlignment="Left" Width="380">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="НОВАЯ СМЕТА" FontSize="11" FontWeight="Bold" Foreground="#FFD700" LetterSpacing="1"/>
+                                <TextBlock Text="МЕРОПРИЯТИЕ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                <TextBox x:Name="TxtRiderTitle" PlaceholderText="Например: TIDAL ECHO — тур"
+                                         Height="42" CornerRadius="10" Background="#22223A" Foreground="White"
+                                         BorderBrush="#2E2E46" FontSize="13" Padding="12,10"/>
+                                <TextBlock Text="ЗВУК" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                <TextBox x:Name="TxtRiderSound" Text="0" TextChanged="RiderAmount_TextChanged"
+                                         Height="38" CornerRadius="9" Background="#22223A" Foreground="White"
+                                         BorderBrush="#2E2E46" FontSize="13" Padding="10,8" HorizontalContentAlignment="Right"/>
+                                <TextBlock Text="СВЕТ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                <TextBox x:Name="TxtRiderLight" Text="0" TextChanged="RiderAmount_TextChanged"
+                                         Height="38" CornerRadius="9" Background="#22223A" Foreground="White"
+                                         BorderBrush="#2E2E46" FontSize="13" Padding="10,8" HorizontalContentAlignment="Right"/>
+                                <TextBlock Text="БЭКЛАЙН (СЦЕНА)" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                <TextBox x:Name="TxtRiderBackline" Text="0" TextChanged="RiderAmount_TextChanged"
+                                         Height="38" CornerRadius="9" Background="#22223A" Foreground="White"
+                                         BorderBrush="#2E2E46" FontSize="13" Padding="10,8" HorizontalContentAlignment="Right"/>
+                                <TextBlock Text="ТРАНСПОРТ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                <TextBox x:Name="TxtRiderTransport" Text="0" TextChanged="RiderAmount_TextChanged"
+                                         Height="38" CornerRadius="9" Background="#22223A" Foreground="White"
+                                         BorderBrush="#2E2E46" FontSize="13" Padding="10,8" HorizontalContentAlignment="Right"/>
+                                <TextBlock Text="ПРОЖИВАНИЕ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                <TextBox x:Name="TxtRiderAccommodation" Text="0" TextChanged="RiderAmount_TextChanged"
+                                         Height="38" CornerRadius="9" Background="#22223A" Foreground="White"
+                                         BorderBrush="#2E2E46" FontSize="13" Padding="10,8" HorizontalContentAlignment="Right"/>
+                                <TextBlock Text="ПИТАНИЕ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                <TextBox x:Name="TxtRiderCatering" Text="0" TextChanged="RiderAmount_TextChanged"
+                                         Height="38" CornerRadius="9" Background="#22223A" Foreground="White"
+                                         BorderBrush="#2E2E46" FontSize="13" Padding="10,8" HorizontalContentAlignment="Right"/>
+                                <TextBlock Text="СТРАХОВАНИЕ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                <TextBox x:Name="TxtRiderInsurance" Text="0" TextChanged="RiderAmount_TextChanged"
+                                         Height="38" CornerRadius="9" Background="#22223A" Foreground="White"
+                                         BorderBrush="#2E2E46" FontSize="13" Padding="10,8" HorizontalContentAlignment="Right"/>
+                                <TextBlock Text="ПРОЧЕЕ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                                <TextBox x:Name="TxtRiderOther" Text="0" TextChanged="RiderAmount_TextChanged"
+                                         Height="38" CornerRadius="9" Background="#22223A" Foreground="White"
+                                         BorderBrush="#2E2E46" FontSize="13" Padding="10,8" HorizontalContentAlignment="Right"/>
+                                <Separator Background="#22223A"/>
+                                <TextBlock Text="ИТОГО" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
+                                <TextBlock x:Name="TxtRiderTotal" Text="0,00 ₽" FontSize="24" FontWeight="Black" Foreground="#FFD700"/>
+                                <Button Content="Сохранить смету" Click="BtnSaveRider_Click"
+                                        Background="#FFD700" Foreground="#121212" FontSize="14" FontWeight="SemiBold"
+                                        Padding="16,12" CornerRadius="10" HorizontalAlignment="Stretch"/>
+                                <TextBlock x:Name="TxtRiderMessage" Text="" TextWrapping="Wrap"
+                                           FontWeight="SemiBold" IsVisible="False"/>
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                    <DataGrid x:Name="GridRiderEstimates" Grid.Column="1" Margin="18,0,0,0"
+                              AutoGenerateColumns="False" IsReadOnly="True"
+                              Background="#17172A" RowBackground="#17172A" Foreground="#E6E6F0"
+                              BorderBrush="#2E2E46" GridLinesVisibility="None" HeadersVisibility="Column">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Мероприятие" Binding="{Binding Title}" Width="*"/>
+                            <DataGridTextColumn Header="Итого" Binding="{Binding Total, StringFormat='{}{0:N0} ₽'}" Width="150"/>
+                            <DataGridTextColumn Header="Создана" Binding="{Binding CreatedAt, StringFormat='{}{0:dd.MM.yyyy HH:mm}'}" Width="150"/>
+                            <DataGridTemplateColumn Header="Действия" Width="120">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="local:RiderEstimateData">
+                                        <Button Content="Удалить" Background="#3A2430" Foreground="#FF6B6B"
+                                                FontSize="11" Padding="12,6" CornerRadius="6" Margin="0,4"
+                                                Click="BtnRiderDelete_Click" Tag="{Binding Id}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Grid>
+
+            <!-- ──────── Панель: Профиль ──────── -->
+            <Grid x:Name="PanelProfile" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
+                <TextBlock Text="Мой профиль" FontSize="19" FontWeight="Bold"
+                           Foreground="White" Margin="4,0,4,14"/>
+                <Border Grid.Row="1" Background="#17172A" CornerRadius="18" Padding="30" BorderBrush="#2E2E46" BorderThickness="1"
+                        HorizontalAlignment="Left" VerticalAlignment="Top" Width="480">
+                    <StackPanel Spacing="14">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="ФИО" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
+                            <TextBlock x:Name="TxtProfileFullName" Text="—" FontSize="20" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="ЛОГИН" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
+                            <TextBlock x:Name="TxtProfileLogin" Text="—" FontSize="16" Foreground="#E6E6F0"/>
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="РОЛЬ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
+                            <TextBlock x:Name="TxtProfileRole" Text="—" FontSize="16" Foreground="#FFD700" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
             </Grid>
         </Grid>
     </Grid>

@@ -1,6 +1,6 @@
 -- ═══════════════════════════════════════════════════════════════════
 --  «Арт-Престиж» — ПОЛНАЯ установка базы данных Concert_Agency
---  (база + все 7 таблиц + демонстрационные записи)
+--  (база + все 11 таблиц + демонстрационные записи)
 --
 --  КАК ЗАПУСТИТЬ: phpMyAdmin → вкладка SQL → вставить весь текст → «Вперёд».
 --  Скрипт ИДЕМПОТЕНТНЫЙ: повторный запуск ничего не дублирует
@@ -110,6 +110,60 @@ CREATE TABLE IF NOT EXISTS ticket_order_seats (
   INDEX idx_seats_order (order_id),
   CONSTRAINT fk_seats_order FOREIGN KEY (order_id) REFERENCES ticket_orders(id)
     ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ───────────── 1.1. Таблицы для Use Case диаграммы ─────────────
+-- Согласование площадок (заявка продюсера на зал под мероприятие)
+CREATE TABLE IF NOT EXISTS venue_requests (
+  id           INT AUTO_INCREMENT PRIMARY KEY,
+  hall_id      INT           NOT NULL,
+  artist_name  VARCHAR(255)  NOT NULL,
+  event_date   DATETIME      NOT NULL,
+  comment      VARCHAR(500)  NULL,
+  status       VARCHAR(32)   NOT NULL DEFAULT 'На согласовании',
+  created_at   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_venue_status (status),
+  CONSTRAINT fk_venue_hall FOREIGN KEY (hall_id) REFERENCES concert_halls(id)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Смета райдера по статьям расходов (расчёт продюсером)
+CREATE TABLE IF NOT EXISTS rider_estimates (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  title         VARCHAR(255)   NOT NULL,
+  sound         DECIMAL(12,2)  NOT NULL DEFAULT 0.00,
+  light         DECIMAL(12,2)  NOT NULL DEFAULT 0.00,
+  backline      DECIMAL(12,2)  NOT NULL DEFAULT 0.00,
+  transport     DECIMAL(12,2)  NOT NULL DEFAULT 0.00,
+  accommodation DECIMAL(12,2)  NOT NULL DEFAULT 0.00,
+  catering      DECIMAL(12,2)  NOT NULL DEFAULT 0.00,
+  insurance     DECIMAL(12,2)  NOT NULL DEFAULT 0.00,
+  other         DECIMAL(12,2)  NOT NULL DEFAULT 0.00,
+  total         DECIMAL(12,2)  NOT NULL DEFAULT 0.00,
+  created_at    DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Квоты мест по событию и сектору (переопределяют вместимость зала;
+-- если строки нет — действует вместимость зала из concert_halls)
+CREATE TABLE IF NOT EXISTS event_sector_quotas (
+  id           INT AUTO_INCREMENT PRIMARY KEY,
+  event_id     INT          NOT NULL,
+  sector_type  VARCHAR(50)  NOT NULL,
+  quota        INT          NOT NULL,
+  UNIQUE KEY uq_quota_event_sector (event_id, sector_type),
+  CONSTRAINT fk_quota_event FOREIGN KEY (event_id) REFERENCES concert_events(id)
+    ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Журнал приложения (входы, переходы FSM, операции сотрудников)
+CREATE TABLE IF NOT EXISTS app_logs (
+  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+  created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  level       VARCHAR(16)   NOT NULL,
+  source      VARCHAR(64)   NOT NULL,
+  message     VARCHAR(1000) NOT NULL,
+  actor       VARCHAR(255)  NULL,
+  INDEX idx_logs_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Для старых БД без image_path: добавляем столбец, если его нет
@@ -304,6 +358,19 @@ UPDATE concert_events SET image_path = 'afisha_taisia_polyakova.jpg'      WHERE 
 UPDATE concert_events SET image_path = 'afisha_kosmos_shou.jpg'           WHERE artist_group_name = 'Космос: планетарий-шоу с оркестром'    AND image_path IS NULL;
 UPDATE concert_events SET image_path = 'afisha_lebedinoe_ozero.jpg'       WHERE artist_group_name = 'Весенний балет «Лебединое озеро»'      AND image_path IS NULL;
 
+-- ────────────── 6.2. Демо-данные новых разделов ──────────────
+
+INSERT INTO venue_requests (hall_id, artist_name, event_date, status, comment)
+SELECT h.id, 'TIDAL ECHO — тур по Кузбассу', '2027-03-20 20:00:00', 'На согласовании',
+       'Заявка продюсера под гастрольный тур'
+FROM concert_halls h WHERE h.hall_name = 'Арена Северная'
+  AND NOT EXISTS (SELECT 1 FROM venue_requests v WHERE v.artist_name = 'TIDAL ECHO — тур по Кузбассу');
+
+INSERT INTO rider_estimates (title, sound, light, backline, transport, accommodation, catering, insurance, other, total)
+SELECT 'TIDAL ECHO — тур по Кузбассу',
+       85000.00, 60000.00, 120000.00, 150000.00, 90000.00, 45000.00, 20000.00, 30000.00, 600000.00
+WHERE NOT EXISTS (SELECT 1 FROM rider_estimates r WHERE r.title = 'TIDAL ECHO — тур по Кузбассу');
+
 -- ───────────────────── 7. Очистка демо-записей admin (если была выполнена ранняя версия скрипта) ─────────────────────
 -- Роль «Администратор» и учётка admin не входят в ТЗ. Если вы уже запускали
 -- предыдущую версию скрипта и они попали в вашу БД, удалите их вручную:
@@ -320,7 +387,11 @@ UNION ALL SELECT 'concert_halls', COUNT(*) FROM concert_halls
 UNION ALL SELECT 'concert_events', COUNT(*) FROM concert_events
 UNION ALL SELECT 'ticket_buyers', COUNT(*) FROM ticket_buyers
 UNION ALL SELECT 'ticket_orders', COUNT(*) FROM ticket_orders
-UNION ALL SELECT 'ticket_order_seats', COUNT(*) FROM ticket_order_seats;
+UNION ALL SELECT 'ticket_order_seats', COUNT(*) FROM ticket_order_seats
+UNION ALL SELECT 'venue_requests', COUNT(*) FROM venue_requests
+UNION ALL SELECT 'rider_estimates', COUNT(*) FROM rider_estimates
+UNION ALL SELECT 'event_sector_quotas', COUNT(*) FROM event_sector_quotas
+UNION ALL SELECT 'app_logs', COUNT(*) FROM app_logs;
 
 -- Пример выборки заказов (шапка + позиции)
 SELECT o.order_reference, b.full_name AS buyer, e.artist_group_name, o.status, o.total_amount

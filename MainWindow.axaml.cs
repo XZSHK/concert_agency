@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using MySql.Data.MySqlClient;
 using System;
 using Avalon.Core;
+using Avalon.Services;
 
 namespace Avalon;
 
@@ -68,7 +69,7 @@ public partial class MainWindow : Window
 
                     if (PasswordHasher.Verify(password, storedHash))
                     {
-                        OpenDashboardForRole(roleName, fullName);
+                        OpenDashboardForRole(roleName, fullName, login);
                         return;
                     }
                 }
@@ -90,13 +91,14 @@ public partial class MainWindow : Window
 
                     if (PasswordHasher.Verify(password, stored))
                     {
-                        OpenDashboardForBuyerId(buyerId, fullName);
+                        OpenDashboardForBuyerId(buyerId, fullName, login);
                         return;
                     }
                 }
             }
 
             ShowError("Неверный логин или пароль");
+            AppLogger.Log(AppLogger.Warn, "MainWindow", $"Неверная попытка входа: {login}", login);
             RegisterFailedAttempt();
         }
         catch (Exception ex)
@@ -112,6 +114,9 @@ public partial class MainWindow : Window
         if (_failedAttempts < 3) return;
 
         _lockoutSecondsLeft = 10;
+        AppLogger.Log(AppLogger.Warn, "MainWindow",
+            $"Вход: {TxtLogin.Text?.Trim()} — блокировка на 10 секунд после трёх неверных попыток",
+            TxtLogin.Text?.Trim());
         TxtLogin.IsEnabled = false;
         TxtPassword.IsEnabled = false;
         BtnLogin.IsEnabled = false;
@@ -151,16 +156,17 @@ public partial class MainWindow : Window
         TxtLockout.IsVisible = false;
     }
 
-    private void OpenDashboardForRole(string roleName, string fullName)
+    private void OpenDashboardForRole(string roleName, string fullName, string login = "")
     {
         StopLockout(); // успешный вход: счётчик неверных попыток сброшен
+        AppLogger.Log(AppLogger.Info, "MainWindow", $"Успешный вход сотрудника: {login} (роль: {roleName})", login);
 
         Window dashboard;
 
         if (roleName.Contains("Продюсер"))
-            dashboard = new ProducerDashboardWindow(fullName);
+            dashboard = new ProducerDashboardWindow(fullName, login);
         else if (roleName.Contains("Менеджер"))
-            dashboard = new ManagerDashboardWindow(fullName);
+            dashboard = new ManagerDashboardWindow(fullName, login);
         else
             // Прочие роли — кабинет покупателя без заказов (id = 0).
             dashboard = new DashboardWindow(0, fullName);
@@ -169,9 +175,10 @@ public partial class MainWindow : Window
         this.Close();
     }
 
-    private void OpenDashboardForBuyerId(int buyerId, string fullName)
+    private void OpenDashboardForBuyerId(int buyerId, string fullName, string login = "")
     {
         StopLockout(); // успешный вход: счётчик неверных попыток сброшен
+        AppLogger.Log(AppLogger.Info, "MainWindow", $"Успешный вход покупателя: {login}", login);
 
         var dashboard = new DashboardWindow(buyerId, fullName);
         dashboard.Show();
