@@ -104,6 +104,8 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ShowError($"Ошибка БД: {ex.Message}");
+            // Полный стек — в журнал, чтобы диагностировать причину (см. раздел «Логи» / таблицу app_logs).
+            AppLogger.Log(AppLogger.Error, "MainWindow", $"Вход: {ex}", login);
         }
     }
 

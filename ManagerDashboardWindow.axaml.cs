@@ -14,7 +14,7 @@ namespace Avalon;
 
 public class OrderData
 {
-    public int Id { get; set; }
+    public long Id { get; set; }
     public string OrderRef { get; set; } = "";
     public string BuyerName { get; set; } = "";
     public string ArtistName { get; set; } = "";
@@ -202,19 +202,23 @@ public partial class ManagerDashboardWindow : Window
             {
                 _allOrders.Add(new OrderData
                 {
-                    Id = reader.GetInt32("id"),
-                    OrderRef = reader.GetString("order_reference"),
-                    BuyerName = reader.GetString("buyer_name"),
-                    ArtistName = reader.GetString("artist_group_name"),
+                    Id = reader.GetInt64("id"),
+                    OrderRef = reader.IsDBNull(reader.GetOrdinal("order_reference")) ? "" : reader.GetString("order_reference"),
+                    BuyerName = reader.IsDBNull(reader.GetOrdinal("buyer_name")) ? "" : reader.GetString("buyer_name"),
+                    ArtistName = reader.IsDBNull(reader.GetOrdinal("artist_group_name")) ? "" : reader.GetString("artist_group_name"),
                     EventDate = reader.GetDateTime("event_date"),
                     TotalAmount = reader.GetDecimal("total_amount"),
-                    Status = reader.GetString("status"),
+                    Status = reader.IsDBNull(reader.GetOrdinal("status")) ? "" : reader.GetString("status"),
                 });
             }
 
             _ordersView.Refresh();
         }
-        catch (Exception ex) { ShowMessage($"Ошибка БД: {ex.Message}", false); }
+        catch (Exception ex)
+        {
+            ShowMessage($"Ошибка БД: {ex.Message}", false);
+            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"LoadData: {ex}", _login);
+        }
     }
 
     // ---------- Обработчики панели инструментов ----------
