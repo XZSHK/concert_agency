@@ -92,14 +92,26 @@
                              CornerRadius="9" Padding="10,8" FontSize="13" Margin="0,0,10,0"
                              TextChanged="TxtSearch_TextChanged"/>
 
+                    <!-- Фильтр по концерту (записи concert_events из БД) -->
+                    <ComboBox Grid.Column="2" x:Name="CmbEventFilter" Width="230" Height="38"
+                              VerticalAlignment="Center" Background="#22223A" Foreground="White"
+                              FontSize="13" Margin="0,0,10,0"
+                              SelectionChanged="CmbEventFilter_SelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="local:OrderFilterOption">
+                                <TextBlock Text="{Binding Title}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
                     <!-- Фильтр по статусам -->
-                    <ComboBox Grid.Column="2" x:Name="CmbStatusFilter" Width="190" Height="38"
+                    <ComboBox Grid.Column="3" x:Name="CmbStatusFilter" Width="190" Height="38"
                               VerticalAlignment="Center" Background="#22223A" Foreground="White"
                               FontSize="13" Margin="0,0,10,0"
                               SelectionChanged="CmbStatusFilter_SelectionChanged"/>
 
                     <!-- Фильтр по дате концерта: дд.мм.гггг (маска) -->
-                    <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right"
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right"
                                 Spacing="8" Margin="0,0,12,0">
                         <TextBlock Text="Дата концерта:" Foreground="#8F8FA6" FontSize="13"
                                    VerticalAlignment="Center"/>
@@ -113,7 +125,7 @@
                                 Click="BtnClearFilter_Click" ToolTip.Tip="Сбросить фильтр"/>
                     </StackPanel>
 
-                    <Button Grid.Column="4" Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
+                    <Button Grid.Column="5" Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
                             Padding="16,9" CornerRadius="8" Click="BtnRefresh_Click"
                             VerticalAlignment="Center"/>
                 </Grid>
@@ -323,17 +335,19 @@
 
             <!-- ──────── Панель: Логи ──────── -->
             <Grid x:Name="PanelLogs" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
-                <Grid ColumnDefinitions="Auto, Auto, Auto, Auto, *" Margin="4,0,4,14">
+                <Grid ColumnDefinitions="Auto, Auto, Auto, Auto, Auto, *" Margin="4,0,4,14">
                     <TextBlock Text="Логи приложения" FontSize="19" FontWeight="Bold"
                                Foreground="White" VerticalAlignment="Center"/>
                     <ComboBox Grid.Column="1" x:Name="CmbLogLevel" Width="130" Height="38" Margin="16,0,10,0"
                               VerticalAlignment="Center" SelectionChanged="CmbLogLevel_SelectionChanged"/>
-                    <TextBox Grid.Column="2" x:Name="TxtLogSearch" Width="260" Height="38"
+                    <ComboBox Grid.Column="2" x:Name="CmbLogSource" Width="170" Height="38" Margin="0,0,10,0"
+                              VerticalAlignment="Center" SelectionChanged="CmbLogSource_SelectionChanged"/>
+                    <TextBox Grid.Column="3" x:Name="TxtLogSearch" Width="260" Height="38"
                              PlaceholderText="Поиск по сообщению, источнику, актору…"
                              Background="#22223A" Foreground="White" BorderBrush="#2E2E46" CornerRadius="9"
                              Padding="10,8" FontSize="13" VerticalAlignment="Center"
                              TextChanged="TxtLogSearch_TextChanged"/>
-                    <Button Grid.Column="3" Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
+                    <Button Grid.Column="4" Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
                             Padding="16,8" CornerRadius="8" Click="BtnRefreshLogs_Click" Margin="10,0,0,0"
                             VerticalAlignment="Center"/>
                 </Grid>

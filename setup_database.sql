@@ -371,6 +371,51 @@ SELECT 'TIDAL ECHO — тур по Кузбассу',
        85000.00, 60000.00, 120000.00, 150000.00, 90000.00, 45000.00, 20000.00, 30000.00, 600000.00
 WHERE NOT EXISTS (SELECT 1 FROM rider_estimates r WHERE r.title = 'TIDAL ECHO — тур по Кузбассу');
 
+-- ────────────── 6.3. Демо-записи для выпадающих фильтров и быстрой проверки ──────────────
+-- Квоты мест (проверить продажи/квоты по конкретному концерту в разделе «Квоты мест»)
+INSERT INTO event_sector_quotas (event_id, sector_type, quota)
+SELECT e.id, s.sector, s.quota
+FROM concert_events e
+JOIN (
+  SELECT 'Партер' AS sector, 200 AS quota
+  UNION ALL SELECT 'VIP', 50
+) s ON TRUE
+WHERE e.artist_group_name = 'Зимняя сказка (симфонический оркестр)'
+  AND NOT EXISTS (
+    SELECT 1 FROM event_sector_quotas q WHERE q.event_id = e.id AND q.sector_type = s.sector
+  );
+
+INSERT INTO event_sector_quotas (event_id, sector_type, quota)
+SELECT e.id, s.sector, s.quota
+FROM concert_events e
+JOIN (
+  SELECT 'Партер' AS sector, 3000 AS quota
+  UNION ALL SELECT 'VIP', 500
+) s ON TRUE
+WHERE e.artist_group_name = 'TIDAL ECHO'
+  AND NOT EXISTS (
+    SELECT 1 FROM event_sector_quotas q WHERE q.event_id = e.id AND q.sector_type = s.sector
+  );
+
+-- Заявки на площадку с разными статусами (проверка фильтра «Согласование площадок»)
+INSERT INTO venue_requests (hall_id, artist_name, event_date, status, comment)
+SELECT h.id, 'Классическая симфония — гастроль', '2027-02-13 19:00:00', 'Согласована',
+       'Демо: подтверждено площадкой, договор подписан'
+FROM concert_halls h WHERE h.hall_name = 'Кузбасская филармония'
+  AND NOT EXISTS (SELECT 1 FROM venue_requests v WHERE v.artist_name = 'Классическая симфония — гастроль');
+
+INSERT INTO venue_requests (hall_id, artist_name, event_date, status, comment)
+SELECT h.id, 'Оркестр русских народных инструментов — гастроль', '2027-12-26 19:00:00', 'Отклонена',
+       'Демо: площадка не может принять на эту дату — запрошен перенос'
+FROM concert_halls h WHERE h.hall_name = 'Дом актёрского мастерства'
+  AND NOT EXISTS (SELECT 1 FROM venue_requests v WHERE v.artist_name = 'Оркестр русских народных инструментов — гастроль');
+
+-- Ещё одна смета (проверка списка смет «Смета райдера»); итого: 415 000,00
+INSERT INTO rider_estimates (title, sound, light, backline, transport, accommodation, catering, insurance, other, total)
+SELECT 'TIDAL ECHO — вариант «Акустика»',
+       60000.00, 45000.00, 80000.00, 90000.00, 70000.00, 30000.00, 15000.00, 25000.00, 415000.00
+WHERE NOT EXISTS (SELECT 1 FROM rider_estimates r WHERE r.title = 'TIDAL ECHO — вариант «Акустика»');
+
 -- ───────────────────── 7. Очистка демо-записей admin (если была выполнена ранняя версия скрипта) ─────────────────────
 -- Роль «Администратор» и учётка admin не входят в ТЗ. Если вы уже запускали
 -- предыдущую версию скрипта и они попали в вашу БД, удалите их вручную:

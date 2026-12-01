@@ -15,6 +15,7 @@ namespace Avalon;
 public class OrderData
 {
     public long Id { get; set; }
+    public int EventId { get; set; }
     public string OrderRef { get; set; } = "";
     public string BuyerName { get; set; } = "";
     public string ArtistName { get; set; } = "";
@@ -29,6 +30,13 @@ public class OrderData
     public bool CanRefund => OrderStateMachine.CanRefund(Status, EventDate, DateTime.Now);
 }
 
+
+/// <summary>Элемент выпадающего списка «Концерт» в кабинете менеджера.</summary>
+public class OrderFilterOption
+{
+    public int? Id { get; set; }
+    public string Title { get; set; } = "";
+}
 
 public class HallInfoData
 {
@@ -129,6 +137,9 @@ public partial class ManagerDashboardWindow : Window
         CmbLogLevel.ItemsSource = new List<string> { "Все", "INFO", "WARN", "ERROR" };
         CmbLogLevel.SelectedIndex = 0;
 
+        LoadEventFilter();
+        LoadLogSources();
+
         this.Opened += (s, e) => { LoadData(); LoadProfile(); };
     }
 
@@ -158,6 +169,11 @@ public partial class ManagerDashboardWindow : Window
                 o.ArtistName.Contains(search, StringComparison.OrdinalIgnoreCase);
             if (!matches) return false;
         }
+
+        // Фильтр по концерту (выпадающий список из concert_events)
+        if (CmbEventFilter?.SelectedItem is OrderFilterOption concert && concert.Id.HasValue &&
+            o.EventId != concert.Id.Value)
+            return false;
 
         // Фильтр по статусу
         if (CmbStatusFilter?.SelectedItem is string status && status != "Все статусы" &&
@@ -190,7 +206,7 @@ public partial class ManagerDashboardWindow : Window
 
             string query = @"
                 SELECT o.id, o.order_reference, o.total_amount, o.status,
-                       b.full_name as buyer_name, e.artist_group_name, e.event_date
+                       b.full_name as buyer_name, e.artist_group_name, e.event_date, e.id AS event_id
                 FROM ticket_orders o
                 JOIN ticket_buyers b ON o.buyer_id = b.id
                 JOIN concert_events e ON o.event_id = e.id
@@ -208,6 +224,7 @@ public partial class ManagerDashboardWindow : Window
                     OrderRef = reader.IsDBNull(reader.GetOrdinal("order_reference")) ? "" : reader.GetString("order_reference"),
                     BuyerName = reader.IsDBNull(reader.GetOrdinal("buyer_name")) ? "" : reader.GetString("buyer_name"),
                     ArtistName = reader.IsDBNull(reader.GetOrdinal("artist_group_name")) ? "" : reader.GetString("artist_group_name"),
+                    EventId = reader.GetInt32("event_id"),
                     EventDate = reader.GetDateTime("event_date"),
                     TotalAmount = reader.GetDecimal("total_amount"),
                     Status = reader.IsDBNull(reader.GetOrdinal("status")) ? "" : reader.GetString("status"),
@@ -221,6 +238,55 @@ public partial class ManagerDashboardWindow : Window
             ShowMessage($"Ошибка БД: {ex.Message}", false);
             AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"LoadData: {ex}", _login);
         }
+    }
+
+    private void CmbEventFilter_SelectionChanged(object? sender, SelectionChangedEventArgs e) => RefreshFilters();
+    private void CmbLogSource_SelectionChanged(object? sender, SelectionChangedEventArgs e) => _logsView?.Refresh();
+
+    // Выпадающий список «Концерт»: «Все концерты» + записи concert_events (дата — артист)
+    private void LoadEventFilter()
+    {
+        var items = new List<OrderFilterOption> { new() { Id = null, Title = "Все концерты" } };
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand(
+                "SELECT id, artist_group_name, event_date FROM concert_events ORDER BY event_date", conn);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                items.Add(new OrderFilterOption
+                {
+                    Id = reader.GetInt32("id"),
+                    Title = $"{reader.GetDateTime("event_date"):dd.MM.yyyy HH:mm} — {reader.GetString("artist_group_name")}"
+                });
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Log(AppLogger.Error, "ManagerDashboard", $"Список концертов (фильтр): {ex.Message}", _login);
+        }
+        CmbEventFilter.ItemsSource = items;
+        CmbEventFilter.SelectedIndex = 0;
+    }
+
+    // Выпадающий список «Источник» в журналах: «Все источники» + DISTINCT source из app_logs
+    private void LoadLogSources()
+    {
+        var items = new List<string> { "Все источники" };
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand("SELECT DISTINCT source FROM app_logs ORDER BY source", conn);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                items.Add(reader.GetString("source"));
+        }
+        catch (Exception ex)
+        {
+            // app_logs может быть недоступна в старой БД — оставляем «Все источники»
+            Console.WriteLine($"Источники логов: {ex.Message}");
+        }
+        CmbLogSource.ItemsSource = items;
+        CmbLogSource.SelectedIndex = 0;
     }
 
     // ---------- Обработчики панели инструментов ----------
@@ -781,6 +847,10 @@ public partial class ManagerDashboardWindow : Window
 
         if (CmbLogLevel?.SelectedItem is string level && level != "Все" &&
             !string.Equals(entry.Level, level, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (CmbLogSource?.SelectedItem is string sourceItem && sourceItem != "Все источники" &&
+            !string.Equals(entry.Source, sourceItem, StringComparison.OrdinalIgnoreCase))
             return false;
 
         string search = TxtLogSearch?.Text?.Trim() ?? "";
