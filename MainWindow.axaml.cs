@@ -5,7 +5,6 @@ using Avalonia.Threading;
 using MySql.Data.MySqlClient;
 using System;
 using Avalon.Core;
-using Avalon.Services;
 
 namespace Avalon;
 
@@ -101,14 +100,13 @@ public partial class MainWindow : Window
             }
 
             ShowError("Неверный логин или пароль");
-            AppLogger.Log(AppLogger.Warn, "MainWindow", $"Неверная попытка входа: {login}", login);
             RegisterFailedAttempt();
         }
         catch (Exception ex)
         {
             ShowError($"Ошибка БД: {ex.Message}");
-            // Полный стек — в файловый лог рядом с exe (не зависит от БД) и в app_logs,
-            // чтобы причина была видна даже при недоступной/неполной базе.
+            // Полный стек — в файл error.log рядом с exe (не зависит от БД),
+            // чтобы причина была видна даже при недоступной базе.
             try
             {
                 string logPath = System.IO.Path.Combine(
@@ -116,8 +114,7 @@ public partial class MainWindow : Window
                 System.IO.File.AppendAllText(logPath,
                     $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Вход '{login}': {ex}\n");
             }
-            catch { /* лог не должен ронять приложение */ }
-            AppLogger.Log(AppLogger.Error, "MainWindow", $"Вход: {ex}", login);
+            catch { /* запись в файл не должна ронять приложение */ }
         }
     }
 
@@ -128,9 +125,6 @@ public partial class MainWindow : Window
         if (_failedAttempts < 3) return;
 
         _lockoutSecondsLeft = 10;
-        AppLogger.Log(AppLogger.Warn, "MainWindow",
-            $"Вход: {TxtLogin.Text?.Trim()} — блокировка на 10 секунд после трёх неверных попыток",
-            TxtLogin.Text?.Trim());
         TxtLogin.IsEnabled = false;
         TxtPassword.IsEnabled = false;
         BtnLogin.IsEnabled = false;
@@ -173,7 +167,6 @@ public partial class MainWindow : Window
     private void OpenDashboardForRole(string roleName, string fullName, string login = "")
     {
         StopLockout(); // успешный вход: счётчик неверных попыток сброшен
-        AppLogger.Log(AppLogger.Info, "MainWindow", $"Успешный вход сотрудника: {login} (роль: {roleName})", login);
 
         Window dashboard;
 
@@ -192,7 +185,6 @@ public partial class MainWindow : Window
     private void OpenDashboardForBuyerId(int buyerId, string fullName, string login = "")
     {
         StopLockout(); // успешный вход: счётчик неверных попыток сброшен
-        AppLogger.Log(AppLogger.Info, "MainWindow", $"Успешный вход покупателя: {login}", login);
 
         var dashboard = new DashboardWindow(buyerId, fullName);
         dashboard.Show();

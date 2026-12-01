@@ -160,16 +160,30 @@
             <!-- ──────── ПАНЕЛЬ 2: Мои билеты ──────── -->
             <Grid x:Name="PanelMyTickets" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *, Auto" IsVisible="False">
                 <TextBlock Text="Ваши заказы" FontSize="19" FontWeight="Bold" Foreground="White" Margin="4,0,0,14"/>
-                <DataGrid ItemsSource="{Binding MyOrders}" Grid.Row="1" AutoGenerateColumns="False"
+                <DataGrid CanUserResizeColumns="True" ItemsSource="{Binding MyOrders}" Grid.Row="1" AutoGenerateColumns="False"
                           IsReadOnly="True" Background="#17172A" RowBackground="#17172A"
                           Foreground="#E6E6F0" BorderBrush="#2E2E46"
                           GridLinesVisibility="None" HeadersVisibility="Column">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Номер заказа" Binding="{Binding OrderRef}" Width="160"/>
-                        <DataGridTextColumn Header="Концерт" Binding="{Binding ArtistName}" Width="*"/>
-                        <DataGridTextColumn Header="Дата" Binding="{Binding EventDate, StringFormat='{}{0:dd.MM.yyyy HH:mm}'}" Width="150"/>
+                        <DataGridTextColumn Header="Номер заказа" Binding="{Binding OrderRef}" Width="195"/>
+                        <DataGridTemplateColumn Header="Концерт" Width="*" MinWidth="200">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="local:MyOrder">
+                                    <TextBlock Text="{Binding ArtistName}" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" Margin="2,4"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Дата" Binding="{Binding EventDate, StringFormat='{}{0:dd.MM.yyyy HH:mm}'}" Width="175"/>
                         <DataGridTextColumn Header="Сумма" Binding="{Binding TotalAmount, StringFormat='{}{0:N0} ₽'}" Width="120"/>
-                        <DataGridTextColumn Header="Статус" Binding="{Binding Status}" Width="150"/>
+                        <DataGridTemplateColumn Header="Статус" Width="190" MinWidth="170">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="local:MyOrder">
+                                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" Margin="2,4"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTemplateColumn Header="Действия" Width="310">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="local:MyOrder">

@@ -1,6 +1,6 @@
 -- ═══════════════════════════════════════════════════════════════════
 --  «Арт-Престиж» — ПОЛНАЯ установка базы данных Concert_Agency
---  (база + все 11 таблиц + демонстрационные записи)
+--  (база + все 10 таблиц + демонстрационные записи)
 --
 --  КАК ЗАПУСТИТЬ: phpMyAdmin → вкладка SQL → вставить весь текст → «Вперёд».
 --  Скрипт ИДЕМПОТЕНТНЫЙ: повторный запуск ничего не дублирует
@@ -155,16 +155,10 @@ CREATE TABLE IF NOT EXISTS event_sector_quotas (
     ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Журнал приложения (входы, переходы FSM, операции сотрудников)
-CREATE TABLE IF NOT EXISTS app_logs (
-  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
-  created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  level       VARCHAR(16)   NOT NULL,
-  source      VARCHAR(64)   NOT NULL,
-  message     VARCHAR(1000) NOT NULL,
-  actor       VARCHAR(255)  NULL,
-  INDEX idx_logs_created (created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Примечание: ранее (до исключения журналирования из проекта) скрипт создавал
+-- таблицу app_logs. Приложением она больше не используется; при наличии старой
+-- копии таблицы её можно удалить вручную (данные не нужны):
+--   DROP TABLE IF EXISTS app_logs;
 
 -- Для старых БД без image_path: добавляем столбец, если его нет
 SET @has_image_path := (
@@ -436,7 +430,6 @@ UNION ALL SELECT 'ticket_order_seats', COUNT(*) FROM ticket_order_seats
 UNION ALL SELECT 'venue_requests', COUNT(*) FROM venue_requests
 UNION ALL SELECT 'rider_estimates', COUNT(*) FROM rider_estimates
 UNION ALL SELECT 'event_sector_quotas', COUNT(*) FROM event_sector_quotas
-UNION ALL SELECT 'app_logs', COUNT(*) FROM app_logs;
 
 -- Пример выборки заказов (шапка + позиции)
 SELECT o.order_reference, b.full_name AS buyer, e.artist_group_name, o.status, o.total_amount
