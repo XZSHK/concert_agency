@@ -98,6 +98,16 @@
                 <StackPanel Orientation="Horizontal" Spacing="14" Margin="4,0,4,14">
                     <TextBlock Text="Концерты и афиши" FontSize="19" FontWeight="Bold"
                                Foreground="White" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="CmbConcertHallFilter" Width="240" Height="40"
+                              VerticalAlignment="Center" Background="#22223A" Foreground="White"
+                              FontSize="13" PlaceholderText="Все залы"
+                              SelectionChanged="CmbHallFilter_SelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="local:HallData">
+                                <TextBlock Text="{Binding HallName}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <Button Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
                             Padding="16,8" CornerRadius="8" Click="BtnRefreshConcerts_Click"
                             VerticalAlignment="Center"/>
@@ -285,6 +295,16 @@
                 <StackPanel Orientation="Horizontal" Spacing="14" Margin="4,0,4,14">
                     <TextBlock Text="Расчёт гонораров исполнителей" FontSize="19" FontWeight="Bold"
                                Foreground="White" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="CmbFeeHallFilter" Width="240" Height="40"
+                              VerticalAlignment="Center" Background="#22223A" Foreground="White"
+                              FontSize="13" PlaceholderText="Все залы"
+                              SelectionChanged="CmbFeeHallFilter_SelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="local:HallData">
+                                <TextBlock Text="{Binding HallName}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <Button Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
                             Padding="16,8" CornerRadius="8" Click="BtnRefreshFees_Click"
                             VerticalAlignment="Center"/>
@@ -308,6 +328,10 @@
                 <StackPanel Orientation="Horizontal" Spacing="14" Margin="4,0,4,14">
                     <TextBlock Text="Согласование площадок" FontSize="19" FontWeight="Bold"
                                Foreground="White" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="CmbVenueStatusFilter" Width="190" Height="40"
+                              VerticalAlignment="Center" Background="#22223A" Foreground="White"
+                              FontSize="13"
+                              SelectionChanged="CmbVenueStatusFilter_SelectionChanged"/>
                     <Button Classes="dark" Content="Обновить" Background="#22223A" Foreground="#C9C9D9"
                             Padding="16,8" CornerRadius="8" Click="BtnRefreshVenue_Click"
                             VerticalAlignment="Center"/>

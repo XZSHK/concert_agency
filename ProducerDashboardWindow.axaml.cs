@@ -78,6 +78,8 @@ public partial class ProducerDashboardWindow : Window
     public ObservableCollection<ProducerEventData> Concerts { get; set; } = new();
     public ObservableCollection<VenueRequestData> VenueRequests { get; } = new();
     public ObservableCollection<RiderEstimateData> RiderEstimates { get; } = new();
+    // Составные списки для выпадающих фильтров (первый пункт — «Все залы», Id = 0)
+    public ObservableCollection<HallData> AllHallsFilter { get; } = new();
 
     private string? _login;
     private decimal _riderTotal;
@@ -97,6 +99,10 @@ public partial class ProducerDashboardWindow : Window
         this.DataContext = this;
         GridVenueRequests.ItemsSource = VenueRequests;
         GridRiderEstimates.ItemsSource = RiderEstimates;
+        CmbConcertHallFilter.ItemsSource = AllHallsFilter;
+        CmbFeeHallFilter.ItemsSource = AllHallsFilter;
+        CmbVenueStatusFilter.ItemsSource = new List<string> { "Все статусы", "На согласовании", "Согласована", "Отклонена" };
+        CmbVenueStatusFilter.SelectedIndex = 0;
         this.Opened += (s, e) => { LoadData(); LoadFees(); LoadConcerts(); LoadVenueRequests(); LoadRiderEstimates(); LoadProfile(); UpdateImagePreview(TxtImagePath.Text); };
     }
 
@@ -133,22 +139,28 @@ public partial class ProducerDashboardWindow : Window
             foreach (var hall in tempList) Halls.Add(hall);
             CmbVenueHalls.ItemsSource = Halls;
             if (CmbVenueHalls.SelectedIndex < 0 && Halls.Count > 0) CmbVenueHalls.SelectedIndex = 0;
+
+            AllHallsFilter.Clear();
+            AllHallsFilter.Add(new HallData { Id = 0, HallName = "Все залы" });
+            foreach (var hall in Halls) AllHallsFilter.Add(hall);
         }
         catch (Exception ex) { Console.WriteLine(ex.Message); }
     }
 
-    private void LoadFees()
+    private void LoadFees(int? hallId = null)
     {
         try
         {
             var tempList = new List<FeeData>();
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(@"
+            string feesWhere = hallId.HasValue ? "\n                WHERE ce.hall_id = @hall" : "";
+            using var cmd = new MySqlCommand($@"
                 SELECT ce.artist_group_name, ce.event_date, ce.parterre_price, ce.vip_price,
                        ch.hall_name, ch.parterre_capacity, ch.vip_capacity
                 FROM concert_events ce
-                JOIN concert_halls ch ON ce.hall_id = ch.id
+                JOIN concert_halls ch ON ce.hall_id = ch.id{feesWhere}
                 ORDER BY ce.event_date ASC", conn);
+            if (hallId.HasValue) cmd.Parameters.AddWithValue("@hall", hallId.Value);
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
@@ -176,33 +188,34 @@ public partial class ProducerDashboardWindow : Window
         catch (Exception ex) { Console.WriteLine(ex.Message); }
     }
 
-    private void LoadConcerts()
+    private void LoadConcerts(int? hallId = null)
     {
         try
         {
-            const string withImage = @"
+            string where = hallId.HasValue ? "\n                WHERE ce.hall_id = @hall" : "";
+            string withImage = $@"
                 SELECT ce.id, ce.hall_id, ce.artist_group_name, ce.event_date, ce.age_restriction,
                        ce.parterre_price, ce.vip_price, ce.image_path, ch.hall_name
                 FROM concert_events ce
-                JOIN concert_halls ch ON ce.hall_id = ch.id
+                JOIN concert_halls ch ON ce.hall_id = ch.id{where}
                 ORDER BY ce.event_date ASC";
-            const string legacy = @"
+            string legacy = $@"
                 SELECT ce.id, ce.hall_id, ce.artist_group_name, ce.event_date, ce.age_restriction,
                        ce.parterre_price, ce.vip_price, ch.hall_name
                 FROM concert_events ce
-                JOIN concert_halls ch ON ce.hall_id = ch.id
+                JOIN concert_halls ch ON ce.hall_id = ch.id{where}
                 ORDER BY ce.event_date ASC";
 
             List<ProducerEventData> loaded;
             using var conn = DatabaseHelper.GetConnection();
             try
             {
-                loaded = ReadConcerts(conn, withImage, includeImage: true);
+                loaded = ReadConcerts(conn, withImage, includeImage: true, hallId);
             }
             catch (MySqlException)
             {
                 // Столбец image_path отсутствует в старой БД — показываем список без афиш.
-                loaded = ReadConcerts(conn, legacy, includeImage: false);
+                loaded = ReadConcerts(conn, legacy, includeImage: false, hallId);
             }
 
             Concerts.Clear();
@@ -211,10 +224,11 @@ public partial class ProducerDashboardWindow : Window
         catch (Exception ex) { Console.WriteLine(ex.Message); }
     }
 
-    private static List<ProducerEventData> ReadConcerts(MySqlConnection conn, string query, bool includeImage)
+    private static List<ProducerEventData> ReadConcerts(MySqlConnection conn, string query, bool includeImage, int? hallId = null)
     {
         var result = new List<ProducerEventData>();
         using var cmd = new MySqlCommand(query, conn);
+        if (hallId.HasValue) cmd.Parameters.AddWithValue("@hall", hallId.Value);
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
@@ -236,6 +250,17 @@ public partial class ProducerDashboardWindow : Window
         return result;
     }
 
+    // ---------- Выпадающие фильтры ----------
+
+    private void CmbHallFilter_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        => LoadConcerts(HallFilterId(CmbConcertHallFilter));
+
+    private void CmbFeeHallFilter_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        => LoadFees(HallFilterId(CmbFeeHallFilter));
+
+    private void CmbVenueStatusFilter_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        => LoadVenueRequests(CmbVenueStatusFilter?.SelectedItem as string);
+
     // ---------- Переключение панелей ----------
 
     private void HideAllPanels()
@@ -248,7 +273,7 @@ public partial class ProducerDashboardWindow : Window
     { HideAllPanels(); PanelHalls.IsVisible = true; }
 
     private void ShowConcerts_Click(object? sender, RoutedEventArgs e)
-    { HideAllPanels(); PanelConcerts.IsVisible = true; LoadConcerts(); }
+    { HideAllPanels(); PanelConcerts.IsVisible = true; LoadConcerts(HallFilterId(CmbConcertHallFilter)); }
 
     private void ShowCreateEvent_Click(object? sender, RoutedEventArgs e)
     {
@@ -257,10 +282,10 @@ public partial class ProducerDashboardWindow : Window
     }
 
     private void ShowFees_Click(object? sender, RoutedEventArgs e)
-    { HideAllPanels(); PanelFees.IsVisible = true; LoadFees(); }
+    { HideAllPanels(); PanelFees.IsVisible = true; LoadFees(HallFilterId(CmbFeeHallFilter)); }
 
     private void ShowVenue_Click(object? sender, RoutedEventArgs e)
-    { HideAllPanels(); PanelVenue.IsVisible = true; if (CmbVenueHalls.SelectedIndex < 0 && CmbVenueHalls.Items.Count == 0 && Halls.Count > 0) CmbVenueHalls.SelectedIndex = 0; LoadVenueRequests(); }
+    { HideAllPanels(); PanelVenue.IsVisible = true; if (CmbVenueHalls.SelectedIndex < 0 && CmbVenueHalls.Items.Count == 0 && Halls.Count > 0) CmbVenueHalls.SelectedIndex = 0; LoadVenueRequests(CmbVenueStatusFilter?.SelectedItem as string); }
 
     private void ShowRider_Click(object? sender, RoutedEventArgs e)
     { HideAllPanels(); PanelRider.IsVisible = true; LoadRiderEstimates(); }
@@ -268,9 +293,12 @@ public partial class ProducerDashboardWindow : Window
     private void ShowProfile_Click(object? sender, RoutedEventArgs e)
     { HideAllPanels(); PanelProfile.IsVisible = true; LoadProfile(); }
 
-    private void BtnRefreshFees_Click(object? sender, RoutedEventArgs e) => LoadFees();
+    private static int? HallFilterId(ComboBox cmb)
+        => cmb.SelectedItem is HallData h && h.Id > 0 ? h.Id : null;
+
+    private void BtnRefreshFees_Click(object? sender, RoutedEventArgs e) => LoadFees(HallFilterId(CmbFeeHallFilter));
     private void BtnRefreshHalls_Click(object? sender, RoutedEventArgs e) => LoadData();
-    private void BtnRefreshConcerts_Click(object? sender, RoutedEventArgs e) => LoadConcerts();
+    private void BtnRefreshConcerts_Click(object? sender, RoutedEventArgs e) => LoadConcerts(HallFilterId(CmbConcertHallFilter));
 
     // ---------- Маски ввода ----------
 
@@ -767,19 +795,23 @@ public partial class ProducerDashboardWindow : Window
         TxtVenueMessage.IsVisible = true;
     }
 
-    private void BtnRefreshVenue_Click(object? sender, RoutedEventArgs e) => LoadVenueRequests();
+    private void BtnRefreshVenue_Click(object? sender, RoutedEventArgs e)
+        => LoadVenueRequests(CmbVenueStatusFilter?.SelectedItem as string);
 
-    private void LoadVenueRequests()
+    private void LoadVenueRequests(string? status = null)
     {
         try
         {
             VenueRequests.Clear();
+            string? statusFilter = status != null && status != "Все статусы" ? status : null;
+            string venueWhere = statusFilter != null ? "\n                  WHERE v.status = @status" : "";
             using var conn = DatabaseHelper.GetConnection();
             using var cmd = new MySqlCommand(
-                @"SELECT v.id, h.hall_name, v.artist_name, v.event_date, v.status, v.created_at
+                $@"SELECT v.id, h.hall_name, v.artist_name, v.event_date, v.status, v.created_at
                   FROM venue_requests v
-                  JOIN concert_halls h ON h.id = v.hall_id
+                  JOIN concert_halls h ON h.id = v.hall_id{venueWhere}
                   ORDER BY v.created_at DESC", conn);
+            if (statusFilter != null) cmd.Parameters.AddWithValue("@status", statusFilter);
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
