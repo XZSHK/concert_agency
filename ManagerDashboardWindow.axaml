@@ -218,7 +218,14 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Город" Binding="{Binding City}" Width="160"/>
+                        <DataGridTemplateColumn Header="Город" Width="170" MinWidth="150">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="local:HallInfoData">
+                                    <TextBlock Text="{Binding City}" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" Margin="2,4"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Партер" Binding="{Binding ParterreCapacity}" Width="90"/>
                         <DataGridTextColumn Header="VIP" Binding="{Binding VipCapacity}" Width="90"/>
                         <DataGridTextColumn Header="Аренда (₽/день)" Binding="{Binding RentPerDay, StringFormat='{}{0:N0}'}" Width="150"/>
