@@ -8,7 +8,7 @@ namespace Avalon;
 /// Строку подключения можно переопределить переменной окружения
 /// CONCERT_DB_CONNECTION, например:
 ///   Server=localhost;Database=Concert_Agency;Uid=root;Pwd=ваш_пароль
-/// По умолчанию — локальный root без пароля (как в исходном проекте).
+/// По умолчанию - локальный root без пароля (как в исходном проекте).
 /// </summary>
 public static class DatabaseHelper
 {
