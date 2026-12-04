@@ -459,6 +459,85 @@ public partial class DashboardWindow : Window
         }
     }
 
+    private void BtnChangePassword_Click(object? sender, RoutedEventArgs e)
+    {
+        if (BuyerId == 0)
+        {
+            SetPasswordMessage("Смена пароля доступна только покупателям.", false);
+            return;
+        }
+
+        string currentPassword = TxtProfileCurrentPassword.Text ?? "";
+        string newPassword = TxtProfileNewPassword.Text ?? "";
+        string confirmPassword = TxtProfileConfirmPassword.Text ?? "";
+
+        if (string.IsNullOrWhiteSpace(currentPassword) ||
+            string.IsNullOrWhiteSpace(newPassword) ||
+            string.IsNullOrWhiteSpace(confirmPassword))
+        {
+            SetPasswordMessage("Заполните все поля пароля.", false);
+            return;
+        }
+
+        if (newPassword.Length < 6)
+        {
+            SetPasswordMessage("Новый пароль должен быть не менее 6 символов.", false);
+            return;
+        }
+
+        if (newPassword != confirmPassword)
+        {
+            SetPasswordMessage("Новый пароль и подтверждение не совпадают.", false);
+            return;
+        }
+
+        try
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand(
+                "SELECT password FROM ticket_buyers WHERE id = @id", conn);
+            cmd.Parameters.AddWithValue("@id", BuyerId);
+            using var reader = cmd.ExecuteReader();
+            if (!reader.Read())
+            {
+                SetPasswordMessage("Покупатель не найден.", false);
+                return;
+            }
+            string storedHash = reader.IsDBNull(reader.GetOrdinal("password"))
+                ? "" : reader.GetString("password");
+            reader.Close();
+
+            if (!PasswordHasher.Verify(currentPassword, storedHash))
+            {
+                SetPasswordMessage("Текущий пароль неверный.", false);
+                return;
+            }
+
+            string newHash = PasswordHasher.Hash(newPassword);
+            using var updateCmd = new MySqlCommand(
+                "UPDATE ticket_buyers SET password = @hash WHERE id = @id", conn);
+            updateCmd.Parameters.AddWithValue("@hash", newHash);
+            updateCmd.Parameters.AddWithValue("@id", BuyerId);
+            updateCmd.ExecuteNonQuery();
+
+            TxtProfileCurrentPassword.Text = "";
+            TxtProfileNewPassword.Text = "";
+            TxtProfileConfirmPassword.Text = "";
+            SetPasswordMessage("Пароль успешно изменён.", true);
+        }
+        catch (Exception ex)
+        {
+            SetPasswordMessage($"Ошибка: {ex.Message}", false);
+        }
+    }
+
+    private void SetPasswordMessage(string message, bool isSuccess)
+    {
+        TxtPasswordMessage.Text = message;
+        TxtPasswordMessage.Foreground = isSuccess ? Brushes.LightGreen : Brushes.Red;
+        TxtPasswordMessage.IsVisible = true;
+    }
+
     private void SetProfileMessage(string message, bool isSuccess)
     {
         TxtProfileMessage.Text = message;
