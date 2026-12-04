@@ -25,11 +25,11 @@ public class ConcertEvent
     public int VipCapacity { get; set; }
     public string ImagePath { get; set; } = "";
 
-    /// <summary>Цена VIP с бейджем (base + 500).</summary>
+    
     public decimal VipFinalPrice => OrderCalculator.FinalSeatCost("VIP", VipPrice);
 
-    /// <summary>Картинка карточки: файл из папки img/, либо URL/полный путь, иначе placeholder.
-    /// Возвращает готовый Bitmap — Avalonia не конвертирует string в Image.Source сама.</summary>
+    
+    
     public Avalonia.Media.Imaging.Bitmap? ImageSource => ImageSourceHelper.TryLoadBitmap(ImagePath);
 }
 
@@ -42,7 +42,7 @@ public class MyOrder
     public decimal TotalAmount { get; set; }
     public string Status { get; set; } = "";
 
-    // Доступность действий по FSM (ТЗ): кнопки в таблице включаются/отключаются автоматически.
+    
     public bool CanPay => Status == OrderStatus.Booking;
     public bool CanExport => Status == OrderStatus.Paid || Status == OrderStatus.Issued || Status == OrderStatus.EntryPassed;
     public bool CanCancel => OrderStateMachine.CanRefund(Status, EventDate, DateTime.Now);
@@ -55,7 +55,7 @@ public partial class DashboardWindow : Window
 
     public string CurrentUserName { get; set; } = "";
 
-    /// <summary>id покупателя в ticket_buyers; 0 — профиль сотрудника без покупательских функций.</summary>
+    
     public int BuyerId { get; set; }
 
     private bool _isUpdatingPhone = false;
@@ -87,7 +87,7 @@ public partial class DashboardWindow : Window
         return string.IsNullOrEmpty(initials) ? "Я" : initials;
     }
 
-    // ---------- Данные ----------
+    
 
     private void LoadEvents()
     {
@@ -118,7 +118,7 @@ public partial class DashboardWindow : Window
             List<ConcertEvent> loaded;
             try
             {
-                // Основной запрос: image_path может отсутствовать в старой БД.
+                
                 loaded = ReadEvents(connection, baseQuery, includeImage: true);
             }
             catch (MySqlException)
@@ -229,7 +229,7 @@ public partial class DashboardWindow : Window
         }
     }
 
-    // ---------- Навигация по панелям ----------
+    
 
     private void ShowEvents_Click(object? sender, RoutedEventArgs e)
     {
@@ -261,7 +261,7 @@ public partial class DashboardWindow : Window
         LoadProfile();
     }
 
-    // ---------- Покупка ----------
+    
 
     private void BtnBuyTicket_Click(object? sender, RoutedEventArgs e)
     {
@@ -280,7 +280,7 @@ public partial class DashboardWindow : Window
         }
     }
 
-    // ---------- Действия с заказами по FSM ----------
+    
 
     private void BtnPayOrder_Click(object? sender, RoutedEventArgs e)
     {
@@ -313,7 +313,7 @@ public partial class DashboardWindow : Window
     {
         if (sender is not Button btn || btn.Tag is not MyOrder order) return;
 
-        // ТЗ: отмена документа требует причины не короче 10 символов (модальный диалог).
+        
         var dialog = new CancelReasonDialog();
         string? reason = await dialog.ShowDialog<string?>(this);
         if (string.IsNullOrWhiteSpace(reason)) return;
@@ -326,7 +326,7 @@ public partial class DashboardWindow : Window
         }
         catch (Exception ex)
         {
-            // Сюда попадает и запрет возврата < 24 ч из FSM.
+            
             ShowOrdersMessage(ex.Message, false);
             LoadMyOrders();
         }
@@ -384,7 +384,7 @@ public partial class DashboardWindow : Window
         TxtOrdersMessage.IsVisible = true;
     }
 
-    // ---------- Профиль ----------
+    
 
     private void TxtProfileName_TextChanged(object? sender, TextChangedEventArgs e)
     {

@@ -26,7 +26,7 @@
     </Window.Styles>
 
     <Grid>
-        <!-- Фоновое свечение -->
+        
         <Border Background="{StaticResource LobbyGlow}" IsHitTestVisible="False"/>
 
         <Border CornerRadius="22" Margin="34" Padding="40,34" VerticalAlignment="Center"
@@ -34,7 +34,7 @@
                 BoxShadow="0 24 60 0 #66000000">
             <StackPanel Spacing="18">
 
-                <!-- Логотип -->
+                
                 <StackPanel Spacing="6" Margin="0,0,0,6">
                     <Border Width="64" Height="64" CornerRadius="18" Background="#FFD700"
                             HorizontalAlignment="Center" BoxShadow="0 6 18 0 #44000000">
@@ -48,7 +48,7 @@
                                HorizontalAlignment="Center" Foreground="#8F8FA6"/>
                 </StackPanel>
 
-                <!-- Логин -->
+                
                 <StackPanel Spacing="6">
                     <TextBlock Text="ЛОГИН / EMAIL" FontSize="11" FontWeight="Bold"
                                Foreground="#8F8FA6" LetterSpacing="1"/>
@@ -58,7 +58,7 @@
                              Padding="12,11"/>
                 </StackPanel>
 
-                <!-- Пароль -->
+                
                 <StackPanel Spacing="6">
                     <TextBlock Text="ПАРОЛЬ" FontSize="11" FontWeight="Bold"
                                Foreground="#8F8FA6" LetterSpacing="1"/>
@@ -75,13 +75,13 @@
                     </Grid>
                 </StackPanel>
 
-                <!-- Кнопки -->
+                
                 <Button x:Name="BtnLogin" Classes="darkyellow" Content="ВОЙТИ"
                         HorizontalAlignment="Stretch" Height="48" Margin="0,8,0,0"
                         Background="#E6BE00" Foreground="#121212" FontSize="15" FontWeight="Bold"
                         CornerRadius="10" Click="BtnLogin_Click"/>
 
-                <!-- Обратный отсчёт блокировки после 3 неверных попыток (ТЗ) -->
+                
                 <TextBlock x:Name="TxtLockout" IsVisible="False" HorizontalAlignment="Center"
                            Foreground="#FFB020" FontSize="12" FontWeight="SemiBold"
                            TextWrapping="Wrap" Text="Слишком много попыток входа. Повторите через 10 с."/>

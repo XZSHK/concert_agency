@@ -41,7 +41,7 @@
                                    FontSize="13" HorizontalAlignment="Center" Foreground="#8F8FA6"/>
                     </StackPanel>
 
-                    <!-- ФИО -->
+                    
                     <StackPanel Spacing="6">
                         <TextBlock Text="ФИО" FontSize="11" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
                         <TextBox x:Name="TxtFullName" PlaceholderText="Иванов Иван Иванович"
@@ -50,7 +50,7 @@
                                  Padding="12,11" TextChanged="TxtFullName_TextChanged"/>
                     </StackPanel>
 
-                    <!-- Email -->
+                    
                     <StackPanel Spacing="6">
                         <TextBlock Text="EMAIL" FontSize="11" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
                         <TextBox x:Name="TxtEmail" PlaceholderText="example@mail.ru"
@@ -58,7 +58,7 @@
                                  Foreground="White" BorderBrush="#2E2E46" FontSize="14" Padding="12,11"/>
                     </StackPanel>
 
-                    <!-- Телефон (маска +7 (___) ___-__-__) -->
+                    
                     <StackPanel Spacing="6">
                         <TextBlock Text="ТЕЛЕФОН" FontSize="11" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
                         <TextBox x:Name="TxtPhone" PlaceholderText="+7 (999) 123-45-67" MaxLength="18"
@@ -67,7 +67,7 @@
                                  Padding="12,11" TextChanged="TxtPhone_TextChanged"/>
                     </StackPanel>
 
-                    <!-- Пароль -->
+                    
                     <StackPanel Spacing="6">
                         <TextBlock Text="ПАРОЛЬ" FontSize="11" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
                         <Grid ColumnDefinitions="*,Auto">

@@ -18,7 +18,7 @@
 
     <Grid RowDefinitions="Auto, Auto, *, Auto, Auto">
 
-        <!-- ══ Шапка документа ══ -->
+        
         <Border Grid.Row="0" Background="#15152A" Padding="24,16"
                 BorderBrush="#22223A" BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="*,Auto">
@@ -36,7 +36,7 @@
             </Grid>
         </Border>
 
-        <!-- ══ Реквизиты заголовка ══ -->
+        
         <Grid Grid.Row="1" Margin="24,16,24,4" ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto">
             <StackPanel Spacing="2" Margin="0,0,12,10">
                 <TextBlock Text="ДАТА ОФОРМЛЕНИЯ" FontSize="10" FontWeight="Bold" Foreground="#7A7A93" LetterSpacing="1"/>
@@ -64,7 +64,7 @@
             </StackPanel>
         </Grid>
 
-        <!-- ══ Строки спецификации (Master-Detail) ══ -->
+        
         <DataGrid CanUserResizeColumns="True" x:Name="GridSeats" Grid.Row="2" Margin="24,4,24,0"
                   ItemsSource="{Binding Seats}"
                   AutoGenerateColumns="False" IsReadOnly="True"
@@ -80,7 +80,7 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <!-- ══ Итоги (привязка, пересчёт на лету) ══ -->
+        
         <StackPanel Grid.Row="3" Margin="24,10,24,0" HorizontalAlignment="Right" Spacing="3">
             <TextBlock Foreground="#8F8FA6" FontSize="13"
                        Text="{Binding SeatsCount, StringFormat='Позиций: {0}'}"/>
@@ -92,7 +92,7 @@
                        Text="{Binding Total, StringFormat='ИТОГО: {0:N0} ₽'}"/>
         </StackPanel>
 
-        <!-- ══ Действия ══ -->
+        
         <Grid Grid.Row="4" Margin="24,12,24,18" ColumnDefinitions="*,Auto">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <Button x:Name="BtnAddParterre" Classes="dark" Content="+ Партер"

@@ -5,21 +5,21 @@ using MySql.Data.MySqlClient;
 
 namespace Avalon.Services;
 
-/// <summary>
-/// Сервисный слой заказов: создание брони, оплата, выписка, контроль входа, возврат.
-/// Вся бизнес-логика (суммы, FSM, номер документа) делегируется в Core,
-/// здесь только работа с MySQL (транзакции, квотирование мест по секторам).
-/// </summary>
+
+
+
+
+
 public static class OrderService
 {
-    /// <summary>Мест в одном ряду при автоматической раскладке.</summary>
+    
     public const int SeatsPerRow = 20;
 
-    /// <summary>
-    /// Создать заказ в статусе 'Бронь (15 мин)'.
-    /// Проверяет квоты зала (партер/VIP), рассчитывает суммы, генерирует номер по маске ТЗ.
-    /// </summary>
-    /// <param name="staffUserId">Сотрудник, оформивший заказ, либо null (заказ делает сам покупатель).</param>
+    
+    
+    
+    
+    
     public static long CreateBooking(
         int buyerId, int eventId,
         int parterreQty, int vipQty,
@@ -34,7 +34,7 @@ public static class OrderService
         using var conn = DatabaseHelper.GetConnection();
         using var tx = conn.BeginTransaction();
 
-        // --- Эффективные квоты: event_sector_quotas переопределяют вместимость зала ---
+        
         int effectiveParterre = parterreCapacity, effectiveVip = vipCapacity;
         using (var qcmd = new MySqlCommand(
             "SELECT sector_type, quota FROM event_sector_quotas WHERE event_id = @e", conn, tx))
@@ -48,7 +48,7 @@ public static class OrderService
             }
         }
 
-        // --- Квоты по секторам: занятые места на это событие ---
+        
         int soldParterre = CountSoldSeats(conn, tx, eventId, "Партер");
         int soldVip = CountSoldSeats(conn, tx, eventId, "VIP");
 
@@ -63,10 +63,10 @@ public static class OrderService
         string orderRef = GenerateNextReference(conn, tx);
 
         long orderId;
-        // Онлайн-заказ покупателя оформляется от технического аккаунта с ролью «Клиент»
-        // (его создаёт один раз SQL из README); заказ всё равно привязан к покупателю через buyer_id.
-        // Заказ из кассы — от сотрудника (staffUserId). Если роль не заведена — вставляем без user_id
-        // (сработает только в БД, где столбец допускает пустое значение).
+        
+        
+        
+        
         int? authorId = staffUserId ?? ResolveOnlineAuthorId(conn, tx);
         string insertSql = authorId.HasValue
             ? @"INSERT INTO ticket_orders
@@ -105,7 +105,7 @@ public static class OrderService
         return orderId;
     }
 
-    /// <summary>Перевести заказ в новый статус по FSM (с проверкой правила 24 часов для возврата).</summary>
+    
     public static void ChangeStatus(long orderId, string targetStatus, string? cancelReason = null)
     {
         using var conn = DatabaseHelper.GetConnection();
@@ -127,10 +127,10 @@ public static class OrderService
             orderRef = reader.GetString("order_reference");
         }
 
-        // Бросает InvalidOperationException при недопустимом переходе / возврате < 24 ч.
+        
         OrderStateMachine.Transition(currentStatus, targetStatus, eventDate, DateTime.Now);
 
-        // ТЗ: запрещено переводить в статус оплаты пустой заказ (0 строк спецификации).
+        
         if (targetStatus == OrderStatus.Paid)
         {
             using var countCmd = new MySqlCommand(
@@ -149,29 +149,29 @@ public static class OrderService
         upd.ExecuteNonQuery();
     }
 
-    /// <summary>Оплата: Бронь -> Оплачен -> Выписан (полная цепочка ТЗ одним действием).</summary>
+    
     public static void PayAndIssue(long orderId)
     {
         ChangeStatus(orderId, OrderStatus.Paid);
         ChangeStatus(orderId, OrderStatus.Issued);
     }
 
-    /// <summary>Возврат билета (правило 24 часов проверяется в FSM).</summary>
+    
     public static void Refund(long orderId, string reason) =>
         ChangeStatus(orderId, OrderStatus.Refund, reason);
 
-    /// <summary>Контроль на входе: Выписан -> Контроль на входе пройден.</summary>
+    
     public static void PassEntryControl(long orderId) =>
         ChangeStatus(orderId, OrderStatus.EntryPassed);
 
-    /// <summary>Истёк срок брони 15 минут: заказ уходит в 'Возврат билета' с причиной.</summary>
+    
     public static void ExpireBooking(long orderId) =>
         ChangeStatus(orderId, OrderStatus.Refund, "Бронь истекла (15 мин)");
 
 
-    // ========== Мастер-деталь: заголовок документа и позиции ==========
+    
 
-    /// <summary>Заголовок документа (реквизиты шапки «Документ»).</summary>
+    
     public sealed class OrderHeaderInfo
     {
         public long OrderId { get; init; }
@@ -187,7 +187,7 @@ public static class OrderService
         public string? ResponsibleName { get; init; }
     }
 
-    /// <summary>Позиция документа (строка спецификации).</summary>
+    
     public sealed class OrderSeatLine
     {
         public long SeatId { get; init; }
@@ -198,7 +198,7 @@ public static class OrderService
         public decimal FinalSeatCost { get; init; }
     }
 
-    /// <summary>Загрузить реквизиты заголовка документа.</summary>
+    
     public static OrderHeaderInfo LoadHeader(long orderId)
     {
         using var conn = DatabaseHelper.GetConnection();
@@ -239,7 +239,7 @@ public static class OrderService
         };
     }
 
-    /// <summary>Загрузить позиции документа (строки спецификации).</summary>
+    
     public static List<OrderSeatLine> LoadSeats(long orderId)
     {
         using var conn = DatabaseHelper.GetConnection();
@@ -267,7 +267,7 @@ public static class OrderService
         return lines;
     }
 
-    /// <summary>Добавить одну позицию в документ в статусе «Бронь (15 мин)».</summary>
+    
     public static void AddSeat(long orderId, string sector)
     {
         if (sector != "Партер" && sector != "VIP")
@@ -279,7 +279,7 @@ public static class OrderService
         var header = LoadHeader(conn, tx, orderId);
         EnsureBooking(header.Status);
 
-        // Цены — из события; вместимость — из зала.
+        
         decimal parterrePrice, vipPrice; int parterreCapacity, vipCapacity; int eventId;
         using (var cmd = new MySqlCommand(
             @"SELECT e.id, e.parterre_price, e.vip_price,
@@ -334,8 +334,8 @@ public static class OrderService
         tx.Commit();
     }
 
-    /// <summary>Удалить позицию из документа в статусе «Бронь (15 мин)».</summary>
-    /// <returns>Id заказа, к которому относилась позиция.</returns>
+    
+    
     public static long RemoveSeat(long seatId)
     {
         using var conn = DatabaseHelper.GetConnection();
@@ -378,7 +378,7 @@ public static class OrderService
                 $"Оплаченные и закрытые документы изменению не подлежат (текущий статус: «{status}»).");
     }
 
-    // Пересчёт итогов документа на лету: сумма позиций + сервисный сбор (промокод обнуляет сбор).
+    
     private static void RecomputeTotals(MySqlConnection conn, MySqlTransaction tx, long orderId)
     {
         decimal seatsTotal;
@@ -413,7 +413,7 @@ public static class OrderService
         upd.ExecuteNonQuery();
     }
 
-    // Id технического аккаунта онлайн-канала (роль «Клиент») либо null, если роль не заведена.
+    
     private static int? ResolveOnlineAuthorId(MySqlConnection conn, MySqlTransaction tx)
     {
         using var cmd = new MySqlCommand(
@@ -423,7 +423,7 @@ public static class OrderService
         return value is null or DBNull ? null : Convert.ToInt32(value);
     }
 
-    // ---------- Внутреннее ----------
+    
 
     private static int CountSoldSeats(MySqlConnection conn, MySqlTransaction tx, int eventId, string sector)
     {
@@ -455,14 +455,14 @@ public static class OrderService
             cmd.Parameters.AddWithValue("@sector", sector);
             cmd.Parameters.AddWithValue("@row", rowNumber);
             cmd.Parameters.AddWithValue("@seat", seatNumber);
-            // base_seat_price без бейджа; final — с бейджем для VIP.
+            
             cmd.Parameters.AddWithValue("@base", sector == "VIP" ? finalPrice - OrderCalculator.VipBadgeSurcharge : finalPrice);
             cmd.Parameters.AddWithValue("@final", finalPrice);
             cmd.ExecuteNonQuery();
         }
     }
 
-    /// <summary>Следующий номер документа PR23-KTZ-{Год}-{Номер:D5} по БД.</summary>
+    
     public static string GenerateNextReference(MySqlConnection conn, MySqlTransaction? tx = null)
     {
         int year = DateTime.Now.Year;

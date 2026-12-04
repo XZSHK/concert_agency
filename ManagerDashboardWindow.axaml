@@ -24,7 +24,7 @@
         <Style Selector="TextBox:focus /template/ Border">
             <Setter Property="BorderBrush" Value="#FFD700" />
         </Style>
-        <!-- Цветовая индикация критических состояний документа -->
+        
         <Style Selector="DataGridRow.order-critical">
             <Setter Property="Background" Value="#2E2410" />
         </Style>
@@ -38,7 +38,7 @@
 
     <Grid ColumnDefinitions="280, *">
 
-        <!-- ══════════ Боковая панель ══════════ -->
+        
         <Border Background="#15152A" Padding="22,26" BorderBrush="#22223A" BorderThickness="0,0,1,0">
             <Grid RowDefinitions="Auto, *, Auto">
                 <StackPanel Spacing="2">
@@ -69,7 +69,7 @@
             </Grid>
         </Border>
 
-        <!-- ══════════ Контент ══════════ -->
+        
         <Grid Grid.Column="1" RowDefinitions="Auto, *">
             <Border Background="#15152A" Padding="32,16" BorderBrush="#22223A" BorderThickness="0,0,0,1">
                 <TextBlock Text="Управление заказами" FontSize="23" FontWeight="Bold"
@@ -78,12 +78,12 @@
 
             <Grid x:Name="PanelOrders" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *, Auto">
 
-                <!-- Панель инструментов: заголовок, поиск, фильтры, обновить -->
+                
                 <Grid ColumnDefinitions="Auto, *, Auto, Auto, Auto, Auto" Margin="4,0,4,14">
                     <TextBlock Text="Все заказы" FontSize="19" FontWeight="Bold"
                                Foreground="White" VerticalAlignment="Center"/>
 
-                    <!-- Поиск по номеру/покупателю/концерту -->
+                    
                     <TextBox Grid.Column="1" x:Name="TxtSearch" Width="250" Height="38"
                              HorizontalAlignment="Right" VerticalAlignment="Center"
                              PlaceholderText="Поиск: номер, покупатель, концерт…"
@@ -91,7 +91,7 @@
                              CornerRadius="9" Padding="10,8" FontSize="13" Margin="0,0,10,0"
                              TextChanged="TxtSearch_TextChanged"/>
 
-                    <!-- Фильтр по концерту (записи concert_events из БД) -->
+                    
                     <ComboBox Grid.Column="2" x:Name="CmbEventFilter" Width="230" Height="38"
                               VerticalAlignment="Center" Background="#22223A" Foreground="White"
                               FontSize="13" Margin="0,0,10,0"
@@ -103,13 +103,13 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
 
-                    <!-- Фильтр по статусам -->
+                    
                     <ComboBox Grid.Column="3" x:Name="CmbStatusFilter" Width="190" Height="38"
                               VerticalAlignment="Center" Background="#22223A" Foreground="White"
                               FontSize="13" Margin="0,0,10,0"
                               SelectionChanged="CmbStatusFilter_SelectionChanged"/>
 
-                    <!-- Фильтр по дате концерта: дд.мм.гггг (маска) -->
+                    
                     <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right"
                                 Spacing="8" Margin="0,0,12,0">
                         <TextBlock Text="Дата концерта:" Foreground="#8F8FA6" FontSize="13"
@@ -129,7 +129,7 @@
                             VerticalAlignment="Center"/>
                 </Grid>
 
-                <!-- Таблица заказов: действия по FSM включаются по статусу -->
+                
                 <DataGrid CanUserResizeColumns="True" x:Name="GridOrders" Grid.Row="1" AutoGenerateColumns="False"
                           x:CompileBindings="False"
                           CanUserSortColumns="True"
@@ -195,7 +195,7 @@
                            Margin="4,12,4,0"/>
             </Grid>
 
-            <!-- ──────── Панель: Залы ──────── -->
+            
             <Grid x:Name="PanelHalls" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
                 <StackPanel Orientation="Horizontal" Spacing="14" Margin="4,0,4,14">
                     <TextBlock Text="Концертные залы" FontSize="19" FontWeight="Bold"
@@ -233,7 +233,7 @@
                 </DataGrid>
             </Grid>
 
-            <!-- ──────── Панель: Статистика ──────── -->
+            
             <Grid x:Name="PanelStats" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
                 <StackPanel Orientation="Horizontal" Spacing="14" Margin="4,0,4,14">
                     <TextBlock Text="Статистика продаж" FontSize="19" FontWeight="Bold"
@@ -308,7 +308,7 @@
                 </ScrollViewer>
             </Grid>
 
-            <!-- ──────── Панель: Квоты мест ──────── -->
+            
             <Grid x:Name="PanelQuotas" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
                 <StackPanel Orientation="Horizontal" Spacing="14" Margin="4,0,4,14">
                     <TextBlock Text="Управление квотами мест" FontSize="19" FontWeight="Bold"
@@ -362,7 +362,7 @@
                 </Grid>
             </Grid>
 
-            <!-- ──────── Панель: Контроль на входе ──────── -->
+            
             <Grid x:Name="PanelScanner" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
                 <TextBlock Text="Контроль на входе — сканирование QR" FontSize="19" FontWeight="Bold"
                            Foreground="White" Margin="4,0,4,14"/>
@@ -381,7 +381,7 @@
                 </StackPanel>
             </Grid>
 
-            <!-- ──────── Панель: Профиль ──────── -->
+            
             <Grid x:Name="PanelProfile" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *" IsVisible="False">
                 <TextBlock Text="Мой профиль" FontSize="19" FontWeight="Bold"
                            Foreground="White" Margin="4,0,4,14"/>

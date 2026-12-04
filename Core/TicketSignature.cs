@@ -5,13 +5,13 @@ using System.Text;
 
 namespace Avalon.Core;
 
-/// <summary>
-/// Цифровая подпись электронного билета (SHA256) по ТЗ:
-/// конкатенация полей [Номер]+[Дата]+[Контрагент]+[Сумма]+[КоличествоПозиций].
-/// </summary>
+
+
+
+
 public static class TicketSignature
 {
-    /// <summary>Каноническая строка для подписи (единая для генерации и проверки).</summary>
+    
     public static string BuildSource(
         string orderReference, DateTime orderDate,
         string counterparty, decimal totalAmount, int seatsCount)
@@ -21,7 +21,7 @@ public static class TicketSignature
         return $"{orderReference}{datePart}{counterparty}{sumPart}{seatsCount}";
     }
 
-    /// <summary>SHA256 (hex, lowercase) от конкатенации полей.</summary>
+    
     public static string Compute(
         string orderReference, DateTime orderDate,
         string counterparty, decimal totalAmount, int seatsCount)
@@ -31,7 +31,7 @@ public static class TicketSignature
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
 
-    /// <summary>Проверка подписи (защита от подделки билета).</summary>
+    
     public static bool Verify(
         string orderReference, DateTime orderDate,
         string counterparty, decimal totalAmount, int seatsCount,

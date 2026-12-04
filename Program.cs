@@ -14,5 +14,5 @@ class Program
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace();
-            // .WithDeveloperTools() <--- УДАЛИТЕ ИЛИ ЗАКОММЕНТИРУЙТЕ ЭТУ СТРОКУ
+            
 }

@@ -21,11 +21,11 @@ public partial class RegisterWindow : Window
 
     private void BtnTogglePassword_Click(object? sender, RoutedEventArgs e)
     {
-        // Переключение маски пароля: '*' ↔ пусто (показать текст).
+        
         TxtPassword.PasswordChar = TxtPassword.PasswordChar == '*' ? '\0' : '*';
     }
 
-    // --- МАСКА ТЕЛЕФОНА: +7 (999) 123-45-67 ---
+    
     private void TxtPhone_TextChanged(object? sender, TextChangedEventArgs e)
     {
         if (_isUpdatingPhone) return;
@@ -38,7 +38,7 @@ public partial class RegisterWindow : Window
         _isUpdatingPhone = false;
     }
 
-    // --- ФИО: только буквы, пробелы и дефис ---
+    
     private void TxtFullName_TextChanged(object? sender, TextChangedEventArgs e)
     {
         if (_isUpdatingName) return;
@@ -98,7 +98,7 @@ public partial class RegisterWindow : Window
         {
             using var connection = DatabaseHelper.GetConnection();
 
-            // Проверка, что email ещё не занят
+            
             using (var checkCmd = new MySqlCommand(
                 "SELECT COUNT(*) FROM ticket_buyers WHERE email = @email", connection))
             {
@@ -110,7 +110,7 @@ public partial class RegisterWindow : Window
                 }
             }
 
-            // Сохраняем покупателя, запоминаем его id для кабинета
+            
             long newBuyerId;
             using (var cmd = new MySqlCommand(
                 @"INSERT INTO ticket_buyers (full_name, email, phone, has_promo_subscription, password)
@@ -120,7 +120,7 @@ public partial class RegisterWindow : Window
                 cmd.Parameters.AddWithValue("@email", email);
                 cmd.Parameters.AddWithValue("@phone", phone);
                 cmd.Parameters.AddWithValue("@hasPromo", hasPromo);
-                // SHA256-хэш пароля (до входа совместимо с PasswordHasher.Verify)
+                
                 cmd.Parameters.AddWithValue("@password", PasswordHasher.Hash(password));
                 cmd.ExecuteNonQuery();
                 newBuyerId = cmd.LastInsertedId;

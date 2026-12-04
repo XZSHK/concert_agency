@@ -35,7 +35,7 @@ public class FeeData
     public decimal Fee { get; set; }
 }
 
-/// <summary>Строка списка «Концерты и афиши» — редактирование существующего концерта.</summary>
+
 public class ProducerEventData
 {
     public int Id { get; set; }
@@ -51,7 +51,7 @@ public class ProducerEventData
 }
 
 
-/// <summary>Заявка на согласование площадки.</summary>
+
 public class VenueRequestData
 {
     public int Id { get; set; }
@@ -62,13 +62,21 @@ public class VenueRequestData
     public DateTime CreatedAt { get; set; }
 }
 
-/// <summary>Сохранённая смета райдера.</summary>
+
 public class RiderEstimateData
 {
     public int Id { get; set; }
     public string Title { get; set; } = "";
     public decimal Total { get; set; }
     public DateTime CreatedAt { get; set; }
+}
+
+public class RiderEventData
+{
+    public int Id { get; set; }
+    public string ArtistName { get; set; } = "";
+    public DateTime EventDate { get; set; }
+    public string DisplayText => $"{ArtistName} ({EventDate:dd.MM.yyyy HH:mm})";
 }
 
 public partial class ProducerDashboardWindow : Window
@@ -78,13 +86,14 @@ public partial class ProducerDashboardWindow : Window
     public ObservableCollection<ProducerEventData> Concerts { get; set; } = new();
     public ObservableCollection<VenueRequestData> VenueRequests { get; } = new();
     public ObservableCollection<RiderEstimateData> RiderEstimates { get; } = new();
-    // Составные списки для выпадающих фильтров (первый пункт — «Все залы», Id = 0)
+    public ObservableCollection<RiderEventData> RiderEvents { get; } = new();
+
     public ObservableCollection<HallData> AllHallsFilter { get; } = new();
 
     private string? _login;
     private decimal _riderTotal;
 
-    /// <summary>Id концерта, который редактируется; null — режим создания нового.</summary>
+    
     private int? _editingEventId;
 
     private bool _isUpdatingVenueDate;
@@ -100,6 +109,7 @@ public partial class ProducerDashboardWindow : Window
         this.DataContext = this;
         GridVenueRequests.ItemsSource = VenueRequests;
         GridRiderEstimates.ItemsSource = RiderEstimates;
+        CmbRiderEvent.ItemsSource = RiderEvents;
         CmbConcertHallFilter.ItemsSource = AllHallsFilter;
         CmbFeeHallFilter.ItemsSource = AllHallsFilter;
         CmbVenueStatusFilter.ItemsSource = new List<string> { "Все статусы", "На согласовании", "Согласована", "Отклонена" };
@@ -113,7 +123,7 @@ public partial class ProducerDashboardWindow : Window
         TxtUserName.Text = name;
     }
 
-    // ---------- Загрузка данных ----------
+    
 
     private void LoadData()
     {
@@ -170,7 +180,7 @@ public partial class ProducerDashboardWindow : Window
                 int parterreCap = reader.GetInt32("parterre_capacity");
                 int vipCap = reader.GetInt32("vip_capacity");
 
-                // Потенциал и гонорар (30%) — единая формула OrderCalculator.
+                
                 decimal potential = OrderCalculator.PotentialRevenue(parterrePrice, parterreCap, vipPrice, vipCap);
                 decimal fee = OrderCalculator.CalculateProducerFee(potential);
 
@@ -215,7 +225,7 @@ public partial class ProducerDashboardWindow : Window
             }
             catch (MySqlException)
             {
-                // Столбец image_path отсутствует в старой БД — показываем список без афиш.
+                
                 loaded = ReadConcerts(conn, legacy, includeImage: false, hallId);
             }
 
@@ -251,7 +261,7 @@ public partial class ProducerDashboardWindow : Window
         return result;
     }
 
-    // ---------- Выпадающие фильтры ----------
+    
 
     private void CmbHallFilter_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         => LoadConcerts(HallFilterId(CmbConcertHallFilter));
@@ -262,7 +272,7 @@ public partial class ProducerDashboardWindow : Window
     private void CmbVenueStatusFilter_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         => LoadVenueRequests(CmbVenueStatusFilter?.SelectedItem as string);
 
-    // ---------- Переключение панелей ----------
+    
 
     private void HideAllPanels()
     {
@@ -289,7 +299,7 @@ public partial class ProducerDashboardWindow : Window
     { HideAllPanels(); PanelVenue.IsVisible = true; if (CmbVenueHalls.SelectedIndex < 0 && CmbVenueHalls.Items.Count == 0 && Halls.Count > 0) CmbVenueHalls.SelectedIndex = 0; LoadVenueRequests(CmbVenueStatusFilter?.SelectedItem as string); }
 
     private void ShowRider_Click(object? sender, RoutedEventArgs e)
-    { HideAllPanels(); PanelRider.IsVisible = true; LoadRiderEstimates(); }
+    { HideAllPanels(); PanelRider.IsVisible = true; LoadRiderEstimates(); LoadRiderEvents(); }
 
     private void ShowProfile_Click(object? sender, RoutedEventArgs e)
     { HideAllPanels(); PanelProfile.IsVisible = true; LoadProfile(); }
@@ -301,9 +311,9 @@ public partial class ProducerDashboardWindow : Window
     private void BtnRefreshHalls_Click(object? sender, RoutedEventArgs e) => LoadData();
     private void BtnRefreshConcerts_Click(object? sender, RoutedEventArgs e) => LoadConcerts(HallFilterId(CmbConcertHallFilter));
 
-    // ---------- Маски ввода ----------
+    
 
-    // Дата и время: дд.мм.гггг чч:мм
+    
     private void TxtEventDate_TextChanged(object? sender, TextChangedEventArgs e)
     {
         if (_isUpdatingDate) return;
@@ -316,7 +326,7 @@ public partial class ProducerDashboardWindow : Window
         _isUpdatingDate = false;
     }
 
-    // Дата и время: дд.мм.гггг чч:мм (автоточки и двоеточие)
+    
     private void TxtVenueDate_TextChanged(object? sender, TextChangedEventArgs e)
     {
         if (_isUpdatingVenueDate) return;
@@ -329,7 +339,7 @@ public partial class ProducerDashboardWindow : Window
         _isUpdatingVenueDate = false;
     }
 
-    // Цены: только цифры и одна точка (не больше 2 знаков после запятой)
+    
     private void TxtParterrePrice_TextChanged(object? sender, TextChangedEventArgs e)
     {
         if (_isUpdatingParterre) return;
@@ -354,7 +364,7 @@ public partial class ProducerDashboardWindow : Window
         _isUpdatingVip = false;
     }
 
-    // Возраст: «12+» — цифры и автоматический плюс
+    
     private void TxtAgeRestriction_TextChanged(object? sender, TextChangedEventArgs e)
     {
         if (_isUpdatingAge) return;
@@ -367,7 +377,7 @@ public partial class ProducerDashboardWindow : Window
         _isUpdatingAge = false;
     }
 
-    // Имя файла афиши → живой предпросмотр из папки img/
+    
     private void TxtImagePath_TextChanged(object? sender, TextChangedEventArgs e)
     {
         if (_isUpdatingImage) return;
@@ -380,13 +390,13 @@ public partial class ProducerDashboardWindow : Window
 
     private void UpdateImagePreview(string? imagePath)
     {
-        // null — показать placeholder из img/ + подсказку про перетаскивание.
+        
         var bitmap = ImageSourceHelper.TryLoadBitmap(imagePath);
         ImgPreview.Source = bitmap ?? ImageSourceHelper.TryLoadBitmap(ImageSourceHelper.Placeholder);
         ImgDropHint.IsVisible = bitmap is null;
     }
 
-    // ---------- Форма концерта (создание / редактирование) ----------
+    
 
     private void ResetEventForm()
     {
@@ -406,9 +416,9 @@ public partial class ProducerDashboardWindow : Window
         UpdateImagePreview(null);
     }
 
-    // ---------- Масштаб и кадр предпросмотра афиши ----------
+    
 
-    // ScaleTransform задан в XAML как RenderTransform изображения — берём его через каст.
+    
     private ScaleTransform? ImgZoomTransform => ImgPreview.RenderTransform as ScaleTransform;
 
     private void SldImageZoom_ValueChanged(object? sender, RangeBaseValueChangedEventArgs e)
@@ -443,7 +453,7 @@ public partial class ProducerDashboardWindow : Window
         BtnFillCrop.Foreground = fit ? darkText : Brushes.Black;
     }
 
-    // Возвращает масштаб, размер кадра и режим «Вписать» к значениям по умолчанию.
+    
     private void ResetPosterView()
     {
         SldImageZoom.Value = 1.0;
@@ -463,12 +473,12 @@ public partial class ProducerDashboardWindow : Window
 
         TxtArtistName.Text = ev.ArtistName;
         CmbHalls.SelectedItem = Halls.FirstOrDefault(h => h.Id == ev.HallId);
-        // TextChanged маски перестроят строку в тот же вид — это безопасно.
+        
         TxtEventDate.Text = ev.EventDate.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
         TxtParterrePrice.Text = ev.ParterrePrice.ToString("0.00", CultureInfo.InvariantCulture);
         TxtVipPrice.Text = ev.VipPrice.ToString("0.00", CultureInfo.InvariantCulture);
         TxtAgeRestriction.Text = ev.AgeRestriction;
-        TxtImagePath.Text = ev.ImagePath;   // TextChanged обновит предпросмотр
+        TxtImagePath.Text = ev.ImagePath;   
 
         TxtFormTitle.Text = $"Редактирование: {ev.ArtistName}";
         BtnCreateEvent.Content = "СОХРАНИТЬ ИЗМЕНЕНИЯ";
@@ -502,7 +512,7 @@ public partial class ProducerDashboardWindow : Window
             return;
         }
 
-        // При редактировании прошедшего концерта задним числом — разрешаем любую дату.
+        
         if (_editingEventId is null && parsedDate <= DateTime.Now)
         {
             SetMessage("Дата концерта должна быть в будущем.", false);
@@ -539,7 +549,7 @@ public partial class ProducerDashboardWindow : Window
             }
             else
             {
-                // image_path есть не во всех существующих БД — пробуем с ним, иначе без него.
+                
                 const string withImage = @"INSERT INTO concert_events
                     (hall_id, artist_group_name, event_date, age_restriction, parterre_price, vip_price, image_path)
                     VALUES (@hallId, @artist, @date, @age, @pPrice, @vPrice, @imagePath)";
@@ -595,7 +605,7 @@ public partial class ProducerDashboardWindow : Window
         }
         catch (MySqlException)
         {
-            // Столбец image_path отсутствует в старой БД — обновляем остальное.
+            
             ExecuteUpdate(conn, withoutImage, id, hallId, artist, date, age, parterrePrice, vipPrice, null);
         }
     }
@@ -633,7 +643,7 @@ public partial class ProducerDashboardWindow : Window
         cmd.ExecuteNonQuery();
     }
 
-    // ---------- Перетаскивание файла афиши в зону изображения ----------
+    
 
     private static readonly string[] AllowedImageExtensions = { ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp" };
 
@@ -653,7 +663,7 @@ public partial class ProducerDashboardWindow : Window
         var file = e.DataTransfer.TryGetFiles()?.OfType<IStorageFile>().FirstOrDefault();
         string? sourcePath = null;
         try { sourcePath = file?.TryGetLocalPath(); }
-        catch { /* падение TryGetLocalPath — обработаем ниже */ }
+        catch {  }
 
         if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
         {
@@ -671,7 +681,7 @@ public partial class ProducerDashboardWindow : Window
         string outputImgDir = Path.Combine(AppContext.BaseDirectory, "img");
         string? projectImgDir = FindProjectImgDir();
 
-        // Имя файла в img/: безопасное, уникальное (кроме замены собственной афиши концерта).
+        
         string safeName = SanitizeFileName(Path.GetFileName(sourcePath));
         string? currentImage = TxtImagePath.Text?.Trim();
         string destName = MakeUniqueImageName(safeName, currentImage, outputImgDir, projectImgDir);
@@ -693,7 +703,7 @@ public partial class ProducerDashboardWindow : Window
             return;
         }
 
-        // Проверяем, что файл читается как изображение — иначе откатываем копии.
+        
         if (ImageSourceHelper.TryLoadBitmap(destName) is null)
         {
             try { File.Delete(Path.Combine(outputImgDir, destName)); } catch { }
@@ -702,9 +712,9 @@ public partial class ProducerDashboardWindow : Window
             return;
         }
 
-        TxtImagePath.Text = destName;   // обновит предпросмотр
+        TxtImagePath.Text = destName;   
 
-        // Если редактируем существующий концерт — сразу сохраняем афишу в БД.
+        
         if (_editingEventId is int editingId)
         {
             try
@@ -736,7 +746,7 @@ public partial class ProducerDashboardWindow : Window
         }
     }
 
-    // Папка img/ исходников проекта: идём вверх от каталога сборки и ищем Avalon.csproj.
+    
     private static string? FindProjectImgDir()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -772,7 +782,7 @@ public partial class ProducerDashboardWindow : Window
         string currentFile = string.IsNullOrWhiteSpace(currentImage)
             ? "" : Path.GetFileName(currentImage.Trim());
 
-        // Заменяем собственную афишу концерта — перезаписываем тот же файл.
+        
         if (string.Equals(safeName, currentFile, StringComparison.OrdinalIgnoreCase))
             return safeName;
 
@@ -800,7 +810,7 @@ public partial class ProducerDashboardWindow : Window
         TxtMessage.IsVisible = true;
     }
 
-    // ---------- Согласование площадок ----------
+    
 
     private void ShowVenueMessage(string text, bool ok)
     {
@@ -905,7 +915,7 @@ public partial class ProducerDashboardWindow : Window
     private void BtnVenueApprove_Click(object? sender, RoutedEventArgs e) => VenueSetStatus(sender, "Согласована");
     private void BtnVenueReject_Click(object? sender, RoutedEventArgs e) => VenueSetStatus(sender, "Отклонена");
 
-    // ---------- Смета райдера ----------
+    
 
     private static decimal ParseAmount(string? text)
     {
@@ -965,11 +975,47 @@ public partial class ProducerDashboardWindow : Window
         }
     }
 
+    private void LoadRiderEvents()
+    {
+        try
+        {
+            RiderEvents.Clear();
+            using var conn = DatabaseHelper.GetConnection();
+            using var cmd = new MySqlCommand(
+                @"SELECT DISTINCT ce.id, ce.artist_group_name, ce.event_date
+                  FROM concert_events ce
+                  JOIN venue_requests vr ON vr.hall_id = ce.hall_id
+                 AND vr.artist_name = ce.artist_group_name
+                  WHERE vr.status = 'Согласована'
+                  ORDER BY ce.event_date", conn);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                RiderEvents.Add(new RiderEventData
+                {
+                    Id = reader.GetInt32("id"),
+                    ArtistName = reader.GetString("artist_group_name"),
+                    EventDate = reader.GetDateTime("event_date")
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowRiderMessage($"Ошибка загрузки мероприятий: {ex.Message}", false);
+        }
+    }
+
+    private void CmbRiderEvent_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (CmbRiderEvent.SelectedItem is RiderEventData ev)
+            ShowRiderMessage($"Мероприятие выбрано: {ev.ArtistName}", true);
+    }
+
     private void BtnSaveRider_Click(object? sender, RoutedEventArgs e)
     {
-        string title = TxtRiderTitle.Text?.Trim() ?? "";
-        if (title.Length == 0)
-        { ShowRiderMessage("Укажите мероприятие.", false); return; }
+        if (CmbRiderEvent.SelectedItem is not RiderEventData ev)
+        { ShowRiderMessage("Выберите мероприятие из списка.", false); return; }
+        string title = ev.ArtistName;
         UpdateRiderTotal();
         try
         {
@@ -991,7 +1037,7 @@ public partial class ProducerDashboardWindow : Window
             cmd.ExecuteNonQuery();
 
             ShowRiderMessage($"Смета «{title}» сохранена (итого {_riderTotal:N2} ₽).", true);
-            TxtRiderTitle.Text = "";
+            CmbRiderEvent.SelectedItem = null;
             foreach (var box in new[] { TxtRiderSound, TxtRiderLight, TxtRiderBackline, TxtRiderTransport,
                                         TxtRiderAccommodation, TxtRiderCatering, TxtRiderInsurance, TxtRiderOther })
                 box.Text = "0";
@@ -1020,7 +1066,7 @@ public partial class ProducerDashboardWindow : Window
         }
     }
 
-    // ---------- Профиль ----------
+    
 
     private void LoadProfile()
     {
@@ -1044,7 +1090,7 @@ public partial class ProducerDashboardWindow : Window
         }
         catch
         {
-            // профиль не загрузился — покажем имя из формы входа
+            
         }
         TxtProfileFullName.Text = TxtUserName.Text;
         TxtProfileLogin.Text = string.IsNullOrWhiteSpace(login) ? "—" : login;

@@ -21,13 +21,13 @@ public partial class BookingWindow : Window
     private int _vipQty = 0;
     private bool _hasPromoSubscription = false;
 
-    // Бронь: заказ создан, но ещё не оплачен.
+    
     private long? _orderId;
     private string _orderRef = "";
     private bool _isPaid;
     private bool _isExpired;
 
-    // Таймер удержания билета 15 минут (ТЗ: DispatcherTimer).
+    
     private DispatcherTimer? _timer;
     private TimeSpan _timeLeft = TimeSpan.FromMinutes(15);
 
@@ -83,7 +83,7 @@ public partial class BookingWindow : Window
             return;
         }
 
-        // Суммы считает OrderCalculator (формула ТЗ), окно только отображает.
+        
         var totals = OrderCalculator.Calculate(
             _parterreQty, _vipQty,
             _currentEvent.ParterrePrice, _currentEvent.VipPrice,
@@ -109,11 +109,11 @@ public partial class BookingWindow : Window
         UpdatePrices();
     }
 
-    // ---------- Масштаб афиши в герой-баннере ----------
+    
 
     private double _heroZoom = 1.0;
 
-    // ScaleTransform задан в XAML как RenderTransform изображения — берём его через каст.
+    
     private ScaleTransform? HeroZoomTransform => HeroImage.RenderTransform as ScaleTransform;
 
     private void HeroImage_PointerWheelChanged(object? sender, PointerWheelEventArgs e)
@@ -145,7 +145,7 @@ public partial class BookingWindow : Window
 
     private void OnWindowClosed()
     {
-        // Крестик в заголовке = отказ от неоплаченной брони: места освобождаются.
+        
         StopTimer();
         ExpireUnpaidBooking();
     }
@@ -155,7 +155,7 @@ public partial class BookingWindow : Window
         if (_orderId.HasValue && !_isPaid)
         {
             try { OrderService.ExpireBooking(_orderId.Value); }
-            catch { /* заказ уже закрыт */ }
+            catch {  }
         }
     }
 
@@ -201,7 +201,7 @@ public partial class BookingWindow : Window
 
         try
         {
-            // Цепочка FSM: Бронь -> Оплачен -> Выписан.
+            
             OrderService.PayAndIssue(_orderId.Value);
             _isPaid = true;
             StopTimer();
@@ -232,7 +232,7 @@ public partial class BookingWindow : Window
         catch (Exception ex) { ShowMessage($"Ошибка экспорта: {ex.Message}", false); }
     }
 
-    // ---------- Таймер 15 минут ----------
+    
 
     private void StartTimer()
     {
@@ -256,7 +256,7 @@ public partial class BookingWindow : Window
             return;
         }
 
-        // Последняя минута — красным, чтобы не пропустить.
+        
         TxtTimer.Foreground = _timeLeft <= TimeSpan.FromMinutes(1) ? Brushes.OrangeRed : Brushes.Gold;
         TxtTimer.Text = FormatTimeLeft(_timeLeft);
     }
@@ -268,7 +268,7 @@ public partial class BookingWindow : Window
 
         if (_orderId.HasValue)
         {
-            try { OrderService.ExpireBooking(_orderId.Value); } catch { /* уже закрыт */ }
+            try { OrderService.ExpireBooking(_orderId.Value); } catch {  }
         }
 
         TxtBookingStatus.Text = "Бронь истекла";
@@ -289,7 +289,7 @@ public partial class BookingWindow : Window
 
     private static string FormatTimeLeft(TimeSpan t) => $"{(int)t.TotalMinutes:00}:{t.Seconds:00}";
 
-    // ---------- Загрузка данных заказа ----------
+    
 
     private string LoadOrderReference(long orderId)
     {

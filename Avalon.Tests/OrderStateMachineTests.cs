@@ -4,18 +4,18 @@ using Xunit;
 
 namespace Avalon.Tests;
 
-/// <summary>
-/// Тесты 3–4 (ПК 1.4): FSM жизненного цикла заказа.
-/// </summary>
+
+
+
 public class OrderStateMachineTests
 {
     private static readonly DateTime EventDate = new(2026, 12, 10, 19, 0, 0);
     private static readonly DateTime LongBeforeEvent = new(2026, 11, 20, 12, 0, 0);
 
-    /// <summary>
-    /// Тест 3: успешный перевод заказа по разрешённой цепочке FSM:
-    /// Бронь -> Оплачен -> Выписан -> Контроль на входе пройден.
-    /// </summary>
+    
+    
+    
+    
     [Fact]
     public void Test3_AllowedChainTransitions()
     {
@@ -36,10 +36,10 @@ public class OrderStateMachineTests
         Assert.Equal(OrderStatus.Refund, result);
     }
 
-    /// <summary>
-    /// Возврат НЕОПЛАЧЕННОЙ брони (< 24 ч до концерта) разрешён: это не финансовый
-    /// возврат, иначе истёкшая бронь навсегда занимала бы места.
-    /// </summary>
+    
+    
+    
+    
     [Fact]
     public void Test3_UnpaidBookingRefundAllowedEvenWithin24Hours()
     {
@@ -59,10 +59,10 @@ public class OrderStateMachineTests
         Assert.False(OrderStateMachine.CanTransition(OrderStatus.EntryPassed, OrderStatus.Refund));
     }
 
-    /// <summary>
-    /// Тест 4: InvalidOperationException при недопустимом переходе FSM,
-    /// при возврате менее чем за 24 часа и при редактировании закрытого документа.
-    /// </summary>
+    
+    
+    
+    
     [Fact]
     public void Test4_InvalidTransitionThrows()
     {

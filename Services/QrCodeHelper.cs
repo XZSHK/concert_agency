@@ -3,12 +3,12 @@ using QRCoder;
 
 namespace Avalon.Services;
 
-/// <summary>
-/// Генерация QR-кода электронного билета (пакет QRCoder, PNG без System.Drawing).
-/// </summary>
+
+
+
 public static class QrCodeHelper
 {
-    /// <summary>Сохранить QR-код в PNG-файл. Возвращает путь к файлу.</summary>
+    
     public static string SaveQrPng(string payload, string filePath, int pixelsPerModule = 20)
     {
         using var qrGenerator = new QRCodeGenerator();
@@ -22,7 +22,7 @@ public static class QrCodeHelper
         return filePath;
     }
 
-    /// <summary>Текстовая нагрузка QR-кода билета.</summary>
+    
     public static string BuildPayload(
         string orderReference, string buyerName,
         string artistName, string eventDateText, string signature) =>
