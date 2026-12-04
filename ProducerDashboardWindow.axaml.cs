@@ -1065,6 +1065,15 @@ public partial class ProducerDashboardWindow : Window
 
     
 
+    private void GridRiderEstimates_PointerPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)
+    {
+        if (e.ClickCount != 2) return;
+        if (GridRiderEstimates.SelectedItem is not RiderEstimateData item) return;
+
+        var detailWindow = new RiderEstimateDetailWindow(item.Id);
+        detailWindow.ShowDialog(this);
+    }
+
     private void LoadProfile()
     {
         string login = _login ?? "";

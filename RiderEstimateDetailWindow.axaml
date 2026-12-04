@@ -1,0 +1,97 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="500" d:DesignHeight="600"
+        x:Class="Avalon.RiderEstimateDetailWindow"
+        Title="Детали сметы райдера"
+        WindowStartupLocation="CenterOwner"
+        Width="500" Height="620"
+        Background="#0F0F18"
+        FontFamily="Inter, Segoe UI, Arial">
+
+    <Grid Margin="30">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="Смета райдера" FontSize="22" FontWeight="Bold"
+                   Foreground="#FFD700" Margin="0,0,0,20"/>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Spacing="14" MaxWidth="440">
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="МЕРОПРИЯТИЕ" FontSize="10" FontWeight="Bold"
+                               Foreground="#8F8FA6" LetterSpacing="1"/>
+                    <TextBlock x:Name="TxtDetailTitle" FontSize="16" FontWeight="SemiBold"
+                               Foreground="White" TextWrapping="Wrap"/>
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="ЗВУК" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                    <TextBlock x:Name="TxtDetailSound" FontSize="15" Foreground="#E6E6F0"/>
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="СВЕТ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                    <TextBlock x:Name="TxtDetailLight" FontSize="15" Foreground="#E6E6F0"/>
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="БЭКЛАЙН (СЦЕНА)" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                    <TextBlock x:Name="TxtDetailBackline" FontSize="15" Foreground="#E6E6F0"/>
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="ТРАНСПОРТ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                    <TextBlock x:Name="TxtDetailTransport" FontSize="15" Foreground="#E6E6F0"/>
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="ПРОЖИВАНИЕ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                    <TextBlock x:Name="TxtDetailAccommodation" FontSize="15" Foreground="#E6E6F0"/>
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="ПИТАНИЕ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                    <TextBlock x:Name="TxtDetailCatering" FontSize="15" Foreground="#E6E6F0"/>
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="СТРАХОВАНИЕ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                    <TextBlock x:Name="TxtDetailInsurance" FontSize="15" Foreground="#E6E6F0"/>
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Text="ПРОЧЕЕ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                    <TextBlock x:Name="TxtDetailOther" FontSize="15" Foreground="#E6E6F0"/>
+                </StackPanel>
+
+                <Border Background="#1F1F36" CornerRadius="10" Padding="14,12"
+                        BorderBrush="#2E2E46" BorderThickness="1" Margin="0,4,0,0">
+                    <StackPanel Spacing="6">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="ИТОГО" FontSize="11" FontWeight="Bold"
+                                       Foreground="#8F8FA6" LetterSpacing="1"/>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtDetailTotal" Text="0,00 ₽" FontSize="24" FontWeight="Black"
+                                   Foreground="#FFD700"/>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Spacing="4" Margin="0,10,0,0">
+                    <TextBlock Text="СОЗДАНА" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                    <TextBlock x:Name="TxtDetailCreatedAt" FontSize="14" Foreground="#A6A6BF"/>
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <Button Grid.Row="2" Content="ЗАКРЫТЬ" Background="#FFD700" Foreground="#121212"
+                FontWeight="Bold" Height="44" CornerRadius="10" Click="BtnClose_Click"
+                HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Margin="0,16,0,0"/>
+    </Grid>
+</Window>
