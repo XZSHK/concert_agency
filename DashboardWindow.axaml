@@ -248,6 +248,38 @@
                             Margin="0,8,0,0"/>
                     <TextBlock x:Name="TxtProfileMessage" Foreground="#2BEE8C" IsVisible="False"
                                FontWeight="SemiBold" TextWrapping="Wrap"/>
+
+                    <Separator Background="#22223A" Margin="0,8,0,0"/>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="СМЕНА ПАРОЛЯ" FontSize="11" FontWeight="Bold" Foreground="#8F8FA6" LetterSpacing="1"/>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="ТЕКУЩИЙ ПАРОЛЬ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                            <TextBox x:Name="TxtProfileCurrentPassword" PasswordChar="*" FontSize="14"
+                                     Background="#22223A" Foreground="White" BorderBrush="#2E2E46"
+                                     Height="42" CornerRadius="10" Padding="12,10"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="НОВЫЙ ПАРОЛЬ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                            <TextBox x:Name="TxtProfileNewPassword" PasswordChar="*" FontSize="14"
+                                     Background="#22223A" Foreground="White" BorderBrush="#2E2E46"
+                                     Height="42" CornerRadius="10" Padding="12,10"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="ПОДТВЕРДИТЕ ПАРОЛЬ" FontSize="10" FontWeight="Bold" Foreground="#8F8FA6"/>
+                            <TextBox x:Name="TxtProfileConfirmPassword" PasswordChar="*" FontSize="14"
+                                     Background="#22223A" Foreground="White" BorderBrush="#2E2E46"
+                                     Height="42" CornerRadius="10" Padding="12,10"/>
+                        </StackPanel>
+
+                        <Button Classes="gold" Content="СМЕНИТЬ ПАРОЛЬ" Background="#FFD700" Foreground="#121212"
+                                FontWeight="Bold" Height="42" CornerRadius="10" Click="BtnChangePassword_Click"
+                                Margin="0,4,0,0"/>
+                        <TextBlock x:Name="TxtPasswordMessage" Foreground="#2BEE8C" IsVisible="False"
+                                   FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </Grid>

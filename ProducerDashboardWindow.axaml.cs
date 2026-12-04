@@ -982,11 +982,8 @@ public partial class ProducerDashboardWindow : Window
             RiderEvents.Clear();
             using var conn = DatabaseHelper.GetConnection();
             using var cmd = new MySqlCommand(
-                @"SELECT DISTINCT ce.id, ce.artist_group_name, ce.event_date
+                @"SELECT ce.id, ce.artist_group_name, ce.event_date
                   FROM concert_events ce
-                  JOIN venue_requests vr ON vr.hall_id = ce.hall_id
-                 AND vr.artist_name = ce.artist_group_name
-                  WHERE vr.status = 'Согласована'
                   ORDER BY ce.event_date", conn);
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
