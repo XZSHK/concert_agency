@@ -15,7 +15,7 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            // Создаем главное окно (находится в том же namespace Avalon)
+            
             desktop.MainWindow = new MainWindow();
         }
 

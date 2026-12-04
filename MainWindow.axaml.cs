@@ -10,7 +10,7 @@ namespace Avalon;
 
 public partial class MainWindow : Window
 {
-    // ТЗ: после трёх неверных попыток входа — блокировка на 10 секунд с обратным отсчётом.
+    
     private int _failedAttempts;
     private DispatcherTimer? _lockoutTimer;
     private int _lockoutSecondsLeft;
@@ -22,7 +22,7 @@ public partial class MainWindow : Window
 
     private void BtnTogglePassword_Click(object? sender, RoutedEventArgs e)
     {
-        // Переключение маски пароля: '*' ↔ пусто (показать текст).
+        
         TxtPassword.PasswordChar = TxtPassword.PasswordChar == '*' ? '\0' : '*';
     }
 
@@ -30,7 +30,7 @@ public partial class MainWindow : Window
     {
         if (_lockoutTimer != null)
         {
-            // Блокировка активна — ввод недоступен (поля и кнопка отключены).
+            
             return;
         }
 
@@ -49,8 +49,8 @@ public partial class MainWindow : Window
         {
             using var connection = DatabaseHelper.GetConnection();
 
-            // 1. Сотрудники (users + roles). Пароль проверяем через PasswordHasher:
-            //    принимает и SHA256-хэш (ТЗ: password_hash), и старый открытый пароль.
+            
+            
             using (var cmd = new MySqlCommand(
                 @"SELECT u.full_name, u.password_hash, r.name AS role_name
                   FROM users u JOIN roles r ON u.role_id = r.id
@@ -76,7 +76,7 @@ public partial class MainWindow : Window
                 }
             }
 
-            // 2. Покупатели (ticket_buyers.email + password). Запоминаем id — по нему грузятся заказы.
+            
             using (var cmd = new MySqlCommand(
                 "SELECT id, full_name, password FROM ticket_buyers WHERE email = @login", connection))
             {
@@ -105,8 +105,8 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ShowError($"Ошибка БД: {ex.Message}");
-            // Полный стек — в файл error.log рядом с exe (не зависит от БД),
-            // чтобы причина была видна даже при недоступной базе.
+            
+            
             try
             {
                 string logPath = System.IO.Path.Combine(
@@ -114,11 +114,11 @@ public partial class MainWindow : Window
                 System.IO.File.AppendAllText(logPath,
                     $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Вход '{login}': {ex}\n");
             }
-            catch { /* запись в файл не должна ронять приложение */ }
+            catch {  }
         }
     }
 
-    // Счётчик неверных попыток → блокировка на 10 секунд с обратным отсчётом.
+    
     private void RegisterFailedAttempt()
     {
         _failedAttempts++;
@@ -166,7 +166,7 @@ public partial class MainWindow : Window
 
     private void OpenDashboardForRole(string roleName, string fullName, string login = "")
     {
-        StopLockout(); // успешный вход: счётчик неверных попыток сброшен
+        StopLockout(); 
 
         Window dashboard;
 
@@ -175,7 +175,7 @@ public partial class MainWindow : Window
         else if (roleName.Contains("Менеджер"))
             dashboard = new ManagerDashboardWindow(fullName, login);
         else
-            // Прочие роли — кабинет покупателя без заказов (id = 0).
+            
             dashboard = new DashboardWindow(0, fullName);
 
         dashboard.Show();
@@ -184,14 +184,14 @@ public partial class MainWindow : Window
 
     private void OpenDashboardForBuyerId(int buyerId, string fullName, string login = "")
     {
-        StopLockout(); // успешный вход: счётчик неверных попыток сброшен
+        StopLockout(); 
 
         var dashboard = new DashboardWindow(buyerId, fullName);
         dashboard.Show();
         this.Close();
     }
 
-    // Вход по Enter в поле пароля.
+    
     private void TxtPassword_KeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
     {
         if (e.Key == Avalonia.Input.Key.Enter)

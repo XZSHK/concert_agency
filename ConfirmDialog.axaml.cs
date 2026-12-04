@@ -3,7 +3,7 @@ using Avalonia.Interactivity;
 
 namespace Avalon;
 
-/// <summary>Модальное подтверждение деструктивного действия (удаление позиции документа).</summary>
+
 public partial class ConfirmDialog : Window
 {
     public ConfirmDialog()

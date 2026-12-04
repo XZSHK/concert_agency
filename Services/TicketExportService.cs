@@ -6,10 +6,10 @@ using Avalon.Core;
 
 namespace Avalon.Services;
 
-/// <summary>
-/// Экспорт электронного билета в файл (ТЗ: QR-код, схема прохода в сектор,
-/// правила безопасности, цифровая подпись SHA256).
-/// </summary>
+
+
+
+
 public static class TicketExportService
 {
     public sealed record TicketData(
@@ -25,7 +25,7 @@ public static class TicketExportService
 
     public sealed record SeatLine(string SectorType, int RowNum, int SeatNum, decimal FinalCost);
 
-    /// <summary>Собрать текст электронного билета (включая подпись SHA256).</summary>
+    
     public static string BuildTicketText(TicketData ticket)
     {
         string signature = TicketSignature.Compute(
@@ -67,9 +67,9 @@ public static class TicketExportService
         return sb.ToString();
     }
 
-    /// <summary>
-    /// Сохранить билет (.txt) и QR-код (.png) в папку. Возвращает (путь к txt, путь к png, подпись).
-    /// </summary>
+    
+    
+    
     public static (string TxtPath, string PngPath, string Signature) Export(
         TicketData ticket, string folder)
     {

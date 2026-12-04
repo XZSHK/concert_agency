@@ -7,14 +7,14 @@ using System.Globalization;
 
 namespace Avalon;
 
-/// <summary>
-/// Входные маски, общие для всех окон.
-/// Каждый форматер вызывается из TextChanged и принимает сырой текст —
-/// возвращает отформатированную строку (каретка ставится в конец).
-/// </summary>
+
+
+
+
+
 public static class InputMasks
 {
-    // ---------- Телефон: +7 (999) 123-45-67 ----------
+    
     public static string FormatPhone(string? input)
     {
         string digits = OnlyDigits(input);
@@ -38,7 +38,7 @@ public static class InputMasks
         return digits.Length == 11 && digits[0] == '7';
     }
 
-    // ---------- Дата и время: дд.мм.гггг чч:мм ----------
+    
     public static string FormatDateTime(string? input)
     {
         string d = OnlyDigits(input);
@@ -61,12 +61,12 @@ public static class InputMasks
                 DateTimeStyles.None, out value))
             return value > DateTime.MinValue;
 
-        // Последний шанс — произвольная строка в текущей культуре.
+        
         return DateTime.TryParse(s, CultureInfo.GetCultureInfo("ru-RU"),
             DateTimeStyles.None, out value);
     }
 
-    // ---------- Дата (только день): дд.мм.гггг — фильтр менеджера ----------
+    
     public static string FormatDate(string? input)
     {
         string d = OnlyDigits(input);
@@ -83,7 +83,7 @@ public static class InputMasks
         DateTime.TryParseExact((input ?? "").Trim(), new[] { "dd.MM.yyyy", "d.M.yyyy" },
             CultureInfo.InvariantCulture, DateTimeStyles.None, out value);
 
-    // ---------- Деньги: только цифры и одна точка, максимум 2 знака ----------
+    
     public static string FormatDecimal(string? input)
     {
         if (string.IsNullOrEmpty(input)) return string.Empty;
@@ -101,7 +101,7 @@ public static class InputMasks
                     if (decimals >= 2) continue;
                     decimals++;
                 }
-                if (!dot && sb.Length >= 9) continue; // не больше 9 знаков в целой части
+                if (!dot && sb.Length >= 9) continue; 
                 sb.Append(ch);
             }
             else if ((ch == '.' || ch == ',') && !dot)
@@ -120,7 +120,7 @@ public static class InputMasks
             CultureInfo.InvariantCulture, out value) && value >= 0;
     }
 
-    // ---------- Возрастное ограничение: NN+ ----------
+    
     public static string FormatAgeRestriction(string? input)
     {
         string d = OnlyDigits(input);
@@ -128,7 +128,7 @@ public static class InputMasks
         return d.Length == 0 ? string.Empty : d + "+";
     }
 
-    // ---------- ФИО: только буквы, пробелы и дефис ----------
+    
     private static readonly Regex NameInvalid = new(@"[^a-zA-Zа-яА-ЯёЁ\s\-]", RegexOptions.Compiled);
     public static string FormatFullName(string? input) => NameInvalid.Replace(input ?? "", string.Empty);
 

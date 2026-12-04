@@ -9,7 +9,7 @@ using Avalon.Core;
 
 namespace Avalon.Services;
 
-/// <summary>Строка спецификации документа (позиция заказа).</summary>
+
 public sealed class SeatLineItem
 {
     public SeatLineItem(OrderService.OrderSeatLine line)
@@ -30,11 +30,11 @@ public sealed class SeatLineItem
     public decimal FinalSeatCost { get; }
 }
 
-/// <summary>
-/// ViewModel окна «Документ» (Master-Detail): заголовок + строки спецификации.
-/// Итоги документа пересчитываются через механизмы привязки (INPC) при любом
-/// изменении коллекции позиций.
-/// </summary>
+
+
+
+
+
 public sealed class OrderDetailsViewModel : INotifyPropertyChanged
 {
     private decimal _serviceFee;
@@ -63,10 +63,10 @@ public sealed class OrderDetailsViewModel : INotifyPropertyChanged
     public string? CancelReason => Header.CancelReason;
     public bool HasCancelReason => !string.IsNullOrWhiteSpace(CancelReason);
 
-    /// <summary>Редактирование позиций разрешено только в статусе «Бронь (15 мин)» (ТЗ: оплаченные и закрытые документы не редактируются).</summary>
+    
     public bool IsEditable => Status == OrderStatus.Booking;
 
-    // ---------- Итоги (привязка, пересчёт на лету) ----------
+    
     public int SeatsCount => Seats.Count;
     public decimal SeatsTotal => Seats.Sum(s => s.FinalSeatCost);
 
@@ -84,7 +84,7 @@ public sealed class OrderDetailsViewModel : INotifyPropertyChanged
 
     public decimal Total => SeatsTotal + ServiceFee;
 
-    // ---------- INPC ----------
+    
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private void Seats_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => RaiseSeatsChanged();

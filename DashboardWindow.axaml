@@ -35,24 +35,24 @@
 
     <Grid ColumnDefinitions="280, *">
 
-        <!-- ══════════ Боковая панель ══════════ -->
+        
         <Border Background="#15152A" Padding="22,26" BorderBrush="#22223A" BorderThickness="0,0,1,0">
             <Grid RowDefinitions="Auto, *, Auto">
-                <!-- Бренд -->
+                
                 <StackPanel Spacing="2">
                     <TextBlock Text="АРТ-ПРЕСТИЖ" FontSize="23" FontWeight="Black"
                                Foreground="#FFD700" LetterSpacing="3"/>
                     <TextBlock Text="Концертно-гастрольное агентство" FontSize="11" Foreground="#7A7A93"/>
                 </StackPanel>
 
-                <!-- Навигация -->
+                
                 <StackPanel Grid.Row="1" Spacing="6" Margin="0,38,0,0">
                     <Button Classes="nav" Content="🎵  Афиша" Click="ShowEvents_Click"/>
                     <Button Classes="nav" Content="🎟  Мои билеты" Click="ShowMyTickets_Click"/>
                     <Button Classes="nav" Content="👤  Профиль" Click="ShowProfile_Click"/>
                 </StackPanel>
 
-                <!-- Пользователь + выход -->
+                
                 <StackPanel Grid.Row="2" Spacing="12">
                     <Separator Background="#22223A"/>
                     <Grid ColumnDefinitions="Auto, *">
@@ -72,16 +72,16 @@
             </Grid>
         </Border>
 
-        <!-- ══════════ Контент ══════════ -->
+        
         <Grid Grid.Column="1" RowDefinitions="Auto, *">
 
-            <!-- Верхняя полоса -->
+            
             <Border Background="#15152A" Padding="32,16" BorderBrush="#22223A" BorderThickness="0,0,0,1">
                 <TextBlock x:Name="TxtHeader" Text="Ближайшие концерты" FontSize="23" FontWeight="Bold"
                            Foreground="White" VerticalAlignment="Center"/>
             </Border>
 
-            <!-- ──────── ПАНЕЛЬ 1: Афиша (карточки концертов, картинки из img/) ──────── -->
+            
             <Grid x:Name="PanelEvents" Grid.Row="1" RowDefinitions="Auto, *" Margin="28,20">
                 <Grid ColumnDefinitions="*, Auto" Margin="4,0,4,14">
                     <TextBlock x:Name="TxtEventsMessage" Text="" Foreground="#FF6B6B"
@@ -99,12 +99,12 @@
                                         BoxShadow="0 10 28 0 #55000000" HorizontalAlignment="Stretch">
                                     <Grid ColumnDefinitions="240, *">
 
-                                        <!-- Картинка из img/ (вписана целиком — отдаление) -->
+                                        
                                         <Border Background="#22223A" ClipToBounds="True">
                                             <Image Source="{Binding ImageSource}" Stretch="Uniform" Margin="6"/>
                                         </Border>
 
-                                        <!-- Информация -->
+                                        
                                         <Grid Grid.Column="1" Margin="26,20" RowDefinitions="Auto, Auto, *, Auto">
                                             <Grid ColumnDefinitions="*, Auto">
                                                 <TextBlock Text="{Binding ArtistName}" FontSize="24" FontWeight="Bold"
@@ -157,7 +157,7 @@
                 </ScrollViewer>
             </Grid>
 
-            <!-- ──────── ПАНЕЛЬ 2: Мои билеты ──────── -->
+            
             <Grid x:Name="PanelMyTickets" Grid.Row="1" Margin="28,20" RowDefinitions="Auto, *, Auto" IsVisible="False">
                 <TextBlock Text="Ваши заказы" FontSize="19" FontWeight="Bold" Foreground="White" Margin="4,0,0,14"/>
                 <DataGrid CanUserResizeColumns="True" ItemsSource="{Binding MyOrders}" Grid.Row="1" AutoGenerateColumns="False"
@@ -208,7 +208,7 @@
                            Margin="4,12,4,0"/>
             </Grid>
 
-            <!-- ──────── ПАНЕЛЬ 3: Профиль ──────── -->
+            
             <Border x:Name="PanelProfile" Grid.Row="1" Margin="28,20" Background="#17172A"
                     CornerRadius="18" Padding="36" IsVisible="False" VerticalAlignment="Top"
                     HorizontalAlignment="Left" BorderBrush="#2E2E46" BorderThickness="1"

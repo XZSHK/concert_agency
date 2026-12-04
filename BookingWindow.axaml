@@ -21,7 +21,7 @@
 
     <Grid RowDefinitions="Auto, *" Margin="18">
 
-        <!-- ═══════ Герой-баннер с картинкой из img/ (колесико мыши / кнопки — масштаб) ═══════ -->
+        
         <Border x:Name="HeroBorder" CornerRadius="18" ClipToBounds="True" MinHeight="230"
                 BorderBrush="#2E2E46" BorderThickness="1" Background="#0F0F18"
                 PointerWheelChanged="HeroImage_PointerWheelChanged">
@@ -33,7 +33,7 @@
                     </Image.RenderTransform>
                 </Image>
 
-                <!-- Кнопки масштаба -->
+                
                 <StackPanel Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Top"
                             Orientation="Horizontal" Spacing="6" Margin="10">
                     <Button Classes="ghost" Content="−" Width="34" Height="34" FontSize="18" Background="#CC17172A"
@@ -57,14 +57,14 @@
             </Grid>
         </Border>
 
-        <!-- ═══════ Тело ═══════ -->
+        
         <Border Grid.Row="1" Margin="0,16,0,0" Background="#17172A" CornerRadius="18"
                 Padding="26" BorderBrush="#2E2E46" BorderThickness="1"
                 BoxShadow="0 14 36 0 #66000000">
             <ScrollViewer>
                 <StackPanel Spacing="18">
 
-                    <!-- Партер -->
+                    
                     <Border Background="#1F1F36" CornerRadius="14" Padding="20" BorderBrush="#2E2E46" BorderThickness="1">
                         <Grid ColumnDefinitions="*, Auto">
                             <StackPanel Spacing="4" VerticalAlignment="Center">
@@ -86,7 +86,7 @@
                         </Grid>
                     </Border>
 
-                    <!-- VIP -->
+                    
                     <Border Background="#241F30" CornerRadius="14" Padding="20" BorderBrush="#3A3320" BorderThickness="1">
                         <Grid ColumnDefinitions="*, Auto">
                             <StackPanel Spacing="4" VerticalAlignment="Center">
@@ -108,7 +108,7 @@
                         </Grid>
                     </Border>
 
-                    <!-- Итоги -->
+                    
                     <Border Background="#0F0F18" CornerRadius="14" Padding="22"
                             BorderBrush="#2E2E46" BorderThickness="1">
                         <StackPanel Spacing="10">
@@ -132,7 +132,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Статус брони (ТЗ: DispatcherTimer 15 мин) -->
+                    
                     <Border Background="#0F0F18" CornerRadius="14" Padding="22"
                             BorderBrush="#2E2E46" BorderThickness="1">
                         <StackPanel Spacing="10">
@@ -154,7 +154,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Кнопки -->
+                    
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
                         <Button Classes="dark" Content="Отмена" Background="#22223A" Foreground="#C9C9D9"
                                 Padding="18,12" CornerRadius="10" Click="BtnCancel_Click" FontSize="14"/>

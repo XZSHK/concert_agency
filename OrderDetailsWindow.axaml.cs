@@ -5,11 +5,11 @@ using Avalon.Services;
 
 namespace Avalon;
 
-/// <summary>
-/// Экран «Документ» (Master-Detail): шапка заказа + строки спецификации.
-/// Редактирование позиций разрешено только в статусе «Бронь (15 мин)» (по ТЗ);
-/// оплаченные и закрытые документы открываются только для просмотра.
-/// </summary>
+
+
+
+
+
 public partial class OrderDetailsWindow : Window
 {
     private long _orderId;
@@ -20,14 +20,14 @@ public partial class OrderDetailsWindow : Window
         InitializeComponent();
     }
 
-    /// <summary>Загружает документ по идентификатору заказа (вызывается перед показом окна).</summary>
+    
     public void LoadOrder(long orderId)
     {
         _orderId = orderId;
         Reload();
     }
 
-    /// <summary>Перечитать данные из БД и обновить привязки (итоги пересчитываются сами).</summary>
+    
     private void Reload()
     {
         var header = OrderService.LoadHeader(_orderId);
@@ -72,7 +72,7 @@ public partial class OrderDetailsWindow : Window
             return;
         }
 
-        // Модальное подтверждение удаления (ТЗ).
+        
         var confirm = new ConfirmDialog(
             $"Удалить позицию «{selected.SectorType}», ряд {selected.RowNum}, место {selected.SeatNum}?");
         bool ok = await confirm.ShowDialog<bool>(this);

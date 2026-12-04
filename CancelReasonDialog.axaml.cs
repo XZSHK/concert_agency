@@ -3,7 +3,7 @@ using Avalonia.Interactivity;
 
 namespace Avalon;
 
-/// <summary>Модальный диалог причины отмены документа (cancel_reason, минимум 10 символов — по ТЗ).</summary>
+
 public partial class CancelReasonDialog : Window
 {
     public const int MinReasonLength = 10;

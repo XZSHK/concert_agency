@@ -23,7 +23,7 @@ public class OrderData
     public decimal TotalAmount { get; set; }
     public string Status { get; set; } = "";
 
-    // Доступность действий по FSM (кнопки в таблице включены ровно тогда, когда переход легален).
+    
     public bool CanPay => Status == OrderStatus.Booking;
     public bool CanIssue => Status == OrderStatus.Paid;
     public bool CanControl => Status == OrderStatus.Issued;
@@ -31,7 +31,7 @@ public class OrderData
 }
 
 
-/// <summary>Элемент выпадающего списка «Концерт» в кабинете менеджера.</summary>
+
 public class OrderFilterOption
 {
     public int? Id { get; set; }
@@ -100,7 +100,7 @@ public partial class ManagerDashboardWindow : Window
         GridOrders.LoadingRow += GridOrders_LoadingRow;
         GridOrders.UnloadingRow += GridOrders_UnloadingRow;
 
-        // Элементы фильтра по статусам (ТЗ: фильтрация по статусам)
+        
         CmbStatusFilter.ItemsSource = new List<string>
         {
             "Все статусы",
@@ -131,7 +131,7 @@ public partial class ManagerDashboardWindow : Window
         TxtUserName.Text = name;
     }
 
-    // ---------- Мгновенная фильтрация (поиск + статус + дата) ----------
+    
 
     private string? CurrentDateFilter =>
         string.IsNullOrWhiteSpace(TxtFilterDate.Text) ? null : TxtFilterDate.Text.Trim();
@@ -140,7 +140,7 @@ public partial class ManagerDashboardWindow : Window
     {
         if (item is not OrderData o) return false;
 
-        // Поиск по номеру / покупателю / концерту
+        
         string search = TxtSearch?.Text?.Trim() ?? "";
         if (search.Length > 0)
         {
@@ -151,17 +151,17 @@ public partial class ManagerDashboardWindow : Window
             if (!matches) return false;
         }
 
-        // Фильтр по концерту (выпадающий список из concert_events)
+        
         if (CmbEventFilter?.SelectedItem is OrderFilterOption concert && concert.Id.HasValue &&
             o.EventId != concert.Id.Value)
             return false;
 
-        // Фильтр по статусу
+        
         if (CmbStatusFilter?.SelectedItem is string status && status != "Все статусы" &&
             o.Status != status)
             return false;
 
-        // Фильтр по дате концерта (дд.мм.гггг)
+        
         string? dateFilter = CurrentDateFilter;
         if (!string.IsNullOrWhiteSpace(dateFilter) &&
             InputMasks.TryParseDate(dateFilter, out DateTime filterDate))
@@ -177,7 +177,7 @@ public partial class ManagerDashboardWindow : Window
         _ordersView.Refresh();
     }
 
-    // ---------- Загрузка данных ----------
+    
 
     private void LoadData()
     {
@@ -222,7 +222,7 @@ public partial class ManagerDashboardWindow : Window
 
     private void CmbEventFilter_SelectionChanged(object? sender, SelectionChangedEventArgs e) => RefreshFilters();
 
-    // Выпадающий список «Концерт»: «Все концерты» + записи concert_events (дата — артист)
+    
     private void LoadEventFilter()
     {
         var items = new List<OrderFilterOption> { new() { Id = null, Title = "Все концерты" } };
@@ -246,13 +246,13 @@ public partial class ManagerDashboardWindow : Window
         CmbEventFilter.SelectedIndex = 0;
     }
 
-    // ---------- Обработчики панели инструментов ----------
+    
 
     private void TxtSearch_TextChanged(object? sender, TextChangedEventArgs e) => RefreshFilters();
 
     private void CmbStatusFilter_SelectionChanged(object? sender, SelectionChangedEventArgs e) => RefreshFilters();
 
-    // Маска даты: дд.мм.гггг (автоточка) + мгновенный фильтр.
+    
     private void TxtFilterDate_TextChanged(object? sender, TextChangedEventArgs e)
     {
         if (_isUpdatingFilter) return;
@@ -274,7 +274,7 @@ public partial class ManagerDashboardWindow : Window
 
     private void BtnRefresh_Click(object? sender, RoutedEventArgs e) => LoadData();
 
-    // ---------- Цветовая индикация критических состояний ----------
+    
 
     private static readonly string[] StatusRowClasses = { "order-critical", "order-refund", "order-done" };
 
@@ -288,9 +288,9 @@ public partial class ManagerDashboardWindow : Window
 
         switch (order.Status)
         {
-            case OrderStatus.Booking: e.Row.Classes.Add("order-critical"); break;   // неоплаченная бронь — критично
-            case OrderStatus.Refund: e.Row.Classes.Add("order-refund"); break;      // возврат — выделяем красноватым
-            case OrderStatus.EntryPassed: e.Row.Classes.Add("order-done"); break;   // закрытый — зелёным
+            case OrderStatus.Booking: e.Row.Classes.Add("order-critical"); break;   
+            case OrderStatus.Refund: e.Row.Classes.Add("order-refund"); break;      
+            case OrderStatus.EntryPassed: e.Row.Classes.Add("order-done"); break;   
         }
     }
 
@@ -300,7 +300,7 @@ public partial class ManagerDashboardWindow : Window
             e.Row.Classes.Remove(cls);
     }
 
-    // ---------- Действия по FSM ----------
+    
 
     private void BtnPay_Click(object? sender, RoutedEventArgs e) =>
         RunFsmAction(sender, order =>
@@ -327,7 +327,7 @@ public partial class ManagerDashboardWindow : Window
     {
         if (sender is not Button btn || btn.Tag is not OrderData order) return;
 
-        // ТЗ: отмена требует причины длиной не менее 10 символов (модальный диалог).
+        
         var dialog = new CancelReasonDialog();
         string? reason = await dialog.ShowDialog<string?>(this);
         if (string.IsNullOrWhiteSpace(reason)) return;
@@ -378,7 +378,7 @@ public partial class ManagerDashboardWindow : Window
         TxtMessage.IsVisible = true;
     }
 
-    // ---------- Переключение панелей ----------
+    
 
     private void HideAllPanels()
     {
@@ -397,7 +397,7 @@ public partial class ManagerDashboardWindow : Window
     private void ShowScanner_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelScanner.IsVisible = true; TxtQrPayload.Focus(); }
     private void ShowProfile_Click(object? sender, RoutedEventArgs e) { HideAllPanels(); PanelProfile.IsVisible = true; LoadProfile(); }
 
-    // ---------- Залы ----------
+    
 
     private void BtnRefreshHalls_Click(object? sender, RoutedEventArgs e) => LoadHalls();
 
@@ -425,11 +425,11 @@ public partial class ManagerDashboardWindow : Window
         }
         catch (Exception ex)
         {
-            // ошибка загрузки залов не мешает работе экрана
+            
         }
     }
 
-    // ---------- Статистика ----------
+    
 
     private void BtnRefreshStats_Click(object? sender, RoutedEventArgs e) => LoadStats();
 
@@ -510,7 +510,7 @@ public partial class ManagerDashboardWindow : Window
         }
     }
 
-    // ---------- Квоты мест ----------
+    
 
     private void BtnRefreshQuotas_Click(object? sender, RoutedEventArgs e) => LoadQuotaEvents();
 
@@ -666,7 +666,7 @@ public partial class ManagerDashboardWindow : Window
         }
     }
 
-    // ---------- Контроль на входе (сканирование QR) ----------
+    
 
     private void TxtQrPayload_KeyDown(object? sender, KeyEventArgs e)
     {
@@ -774,7 +774,7 @@ public partial class ManagerDashboardWindow : Window
         }
     }
 
-    // ---------- Профиль ----------
+    
 
     private void LoadProfile()
     {
