@@ -615,7 +615,28 @@ title_para("ОТЧЕТ", bold=True, spacing=1.5, space_before=225, space_after=0
 title_para("ПО ПРОИЗВОДСТВЕННОЙ ПРАКТИКЕ", bold=True, spacing=1.5)
 title_para("ПП 01.01 Разработка модулей программного обеспечения", bold=True, spacing=1.5)
 title_para("для компьютерных систем", bold=True, spacing=1.5)
-title_para("Кемерово, 2026", spacing=1.0, space_before=315)
+
+# ---------- Блок «Выполнил / Проверил» (как в эталоне оформления) ----------
+def title_right(text, space_before=0):
+    p = doc.add_paragraph()
+    fmt_para(p, align=WD_ALIGN_PARAGRAPH.RIGHT, space_after=0,
+             space_before=space_before, line_spacing=1.5)
+    r = p.add_run(text)
+    set_run(r)
+    return p
+
+title_right("Выполнил:", space_before=12)
+title_right("Обучающийся гр. ПР-23")
+title_right("Якушев Данил Александрович")
+title_right("__________________________")
+title_right("(подпись)")
+title_right("")
+title_right("Проверил:")
+title_right("Руководитель ПП")
+title_right("Тинькова Анастасия Дмитриевна")
+title_right("_____________________________")
+title_right("(подпись)")
+title_para("Кемерово, 2026", spacing=1.0, space_before=24)
 
 doc.add_page_break()
 
@@ -696,6 +717,18 @@ lines.append("**ОТЧЕТ**  ")
 lines.append("**ПО ПРОИЗВОДСТВЕННОЙ ПРАКТИКЕ**  ")
 lines.append("**ПП 01.01 Разработка модулей программного обеспечения**  ")
 lines.append("**для компьютерных систем**")
+lines.append("")
+lines.append("Выполнил:  ")
+lines.append("Обучающийся гр. ПР-23  ")
+lines.append("Якушев Данил Александрович  ")
+lines.append("__________________________  ")
+lines.append("(подпись)  ")
+lines.append("")
+lines.append("Проверил:  ")
+lines.append("Руководитель ПП  ")
+lines.append("Тинькова Анастасия Дмитриевна  ")
+lines.append("_____________________________  ")
+lines.append("(подпись)  ")
 lines.append("")
 lines.append("Кемерово, 2026")
 lines.append("")
