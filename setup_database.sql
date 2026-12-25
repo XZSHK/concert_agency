@@ -117,15 +117,15 @@ INSERT INTO roles (name)
 SELECT 'Клиент' WHERE NOT EXISTS (SELECT 1 FROM roles WHERE name = 'Клиент');
 
 INSERT INTO users (role_id, login, password_hash, full_name)
-SELECT r.id, 'manager', '866485796cfa8d7c0cf7111640205b83076433547577511d81f8030ae99ecea5', 'Менеджер билетной программы'
+SELECT r.id, 'manager', '866485796cfa8d7c0cf7111640205b83076433547577511d81f8030ae99ecea5', 'Козлов Артём Юрьевич'
 FROM roles r WHERE r.name = 'Менеджер билетной программы'
   AND NOT EXISTS (SELECT 1 FROM users WHERE login = 'manager');
 INSERT INTO users (role_id, login, password_hash, full_name)
-SELECT r.id, 'producer', 'f4156105c167be3a85ad995b661a701a54aaec63c12af53a146d57183aad4fa2', 'Продюсер гастрольных туров'
+SELECT r.id, 'producer', 'f4156105c167be3a85ad995b661a701a54aaec63c12af53a146d57183aad4fa2', 'Орлова Ольга Дмитриевна'
 FROM roles r WHERE r.name = 'Продюсер гастрольных туров'
   AND NOT EXISTS (SELECT 1 FROM users WHERE login = 'producer');
 INSERT INTO users (role_id, login, password_hash, full_name)
-SELECT r.id, 'client', 'cfdcd3b30e1825919bc5d6dcccb350c7a277c827a2bea74711f105b54f50f966', 'Клиент (онлайн-заказ)'
+SELECT r.id, 'client', 'cfdcd3b30e1825919bc5d6dcccb350c7a277c827a2bea74711f105b54f50f966', 'Новиков Андрей Сергеевич'
 FROM roles r WHERE r.name = 'Клиент'
   AND NOT EXISTS (SELECT 1 FROM users WHERE login = 'client');
 
@@ -188,11 +188,11 @@ WHERE NOT EXISTS (
 INSERT INTO ticket_buyers (full_name, email, phone, has_promo_subscription, password)
 SELECT t.full_name, t.email, t.phone, t.promo, 'e547bd13228250dfb4c7df1d1ebb78cfd9f2ada56ebb0c425d35829dd3ac4ae8'
 FROM (
-  SELECT 'Иван Петров' AS full_name, 'ivan.petrov@example.com' AS email, '+7 (900) 111-22-33' AS phone, 1 AS promo
-  UNION ALL SELECT 'Мария Смирнова', 'maria.smirnova@example.com', '+7 (900) 222-33-44', 0
-  UNION ALL SELECT 'Дмитрий Кузнецов', 'd.kuznetsov@example.com', '+7 (900) 333-44-55', 1
-  UNION ALL SELECT 'Елена Васильева', 'elena.vas@example.com', '+7 (900) 444-55-66', 0
-  UNION ALL SELECT 'Артём Морозов', 'a.morozov@example.com', '+7 (900) 555-66-77', 0
+  SELECT 'Иван Петров Борисович' AS full_name, 'ivan.petrov@example.com' AS email, '+7 (900) 111-22-33' AS phone, 1 AS promo
+  UNION ALL SELECT 'Мария Смирнова Юрьевна', 'maria.smirnova@example.com', '+7 (900) 222-33-44', 0
+  UNION ALL SELECT 'Дмитрий Кузнецов Олегович', 'd.kuznetsov@example.com', '+7 (900) 333-44-55', 1
+  UNION ALL SELECT 'Елена Васильева Сергеевна', 'elena.vas@example.com', '+7 (900) 444-55-66', 0
+  UNION ALL SELECT 'Артём Морозов Игоревич', 'a.morozov@example.com', '+7 (900) 555-66-77', 0
 ) t
 WHERE NOT EXISTS (SELECT 1 FROM ticket_buyers b WHERE b.email = t.email);
 
