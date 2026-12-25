@@ -67,12 +67,17 @@ public partial class DashboardWindow : Window
         this.DataContext = this;
     }
 
-    public DashboardWindow(int buyerId, string userName) : this()
+    public DashboardWindow(int buyerId, string userName, string? roleName = null) : this()
     {
         BuyerId = buyerId;
         CurrentUserName = userName;
 
         TxtUserName.Text = userName;
+        if (!string.IsNullOrWhiteSpace(roleName))
+        {
+            TxtUserRole.Text = roleName;
+            TxtProfileRole.Text = roleName;
+        }
         TxtAvatarInitials.Text = InitialsOf(userName);
 
         LoadEvents();

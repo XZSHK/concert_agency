@@ -127,7 +127,7 @@ public partial class RegisterWindow : Window
                 newBuyerId = Convert.ToInt64(idCmd.ExecuteScalar());
             }
 
-            var dashboard = new DashboardWindow((int)newBuyerId, fullName);
+            var dashboard = new DashboardWindow((int)newBuyerId, fullName, "Клиент");
             dashboard.Show();
 
             if (Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)

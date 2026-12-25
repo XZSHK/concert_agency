@@ -117,10 +117,15 @@ public partial class ProducerDashboardWindow : Window
         this.Opened += (s, e) => { LoadData(); LoadFees(); LoadConcerts(); LoadVenueRequests(); LoadRiderEstimates(); LoadProfile(); UpdateImagePreview(TxtImagePath.Text); };
     }
 
-    public ProducerDashboardWindow(string name, string? login = null) : this()
+    public ProducerDashboardWindow(string name, string? login = null, string? roleName = null) : this()
     {
         _login = login;
         TxtUserName.Text = name;
+        if (!string.IsNullOrWhiteSpace(roleName))
+        {
+            TxtUserRole.Text = roleName;
+            TxtProfileRoleCaption.Text = roleName;
+        }
     }
 
     

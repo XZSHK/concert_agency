@@ -124,11 +124,16 @@ public partial class ManagerDashboardWindow : Window
         this.Opened += (s, e) => { LoadData(); LoadProfile(); };
     }
 
-    public ManagerDashboardWindow(string name, string? login = null) : this()
+    public ManagerDashboardWindow(string name, string? login = null, string? roleName = null) : this()
     {
         _name = name;
         _login = login;
         TxtUserName.Text = name;
+        if (!string.IsNullOrWhiteSpace(roleName))
+        {
+            TxtUserRole.Text = roleName;
+            TxtProfileRoleCaption.Text = roleName;
+        }
     }
 
     
