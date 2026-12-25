@@ -60,9 +60,12 @@
                             <TextBlock x:Name="TxtAvatarInitials" Text="Я" FontSize="17" FontWeight="Black"
                                        Foreground="#121212" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                         </Border>
-                        <TextBlock x:Name="TxtUserName" Grid.Column="1" Text="Пользователь"
-                                   Foreground="#E6E6F0" FontWeight="SemiBold" TextWrapping="Wrap"
-                                   VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0" Spacing="1">
+                            <TextBlock x:Name="TxtUserName" Text="Пользователь"
+                                       Foreground="#E6E6F0" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="TxtUserRole" Text="Клиент" FontSize="11"
+                                       Foreground="#9A9AB0" TextWrapping="Wrap"/>
+                        </StackPanel>
                     </Grid>
                     <Button x:Name="BtnLogout" Classes="outline" Content="Выйти из аккаунта"
                             HorizontalAlignment="Stretch" Background="Transparent"
