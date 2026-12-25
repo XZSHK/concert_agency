@@ -224,6 +224,7 @@
                         <TextBox x:Name="TxtProfileName" FontSize="14" Background="#22223A"
                                  Foreground="White" BorderBrush="#2E2E46" Height="42" CornerRadius="10"
                                  Padding="12,10" TextChanged="TxtProfileName_TextChanged"/>
+                                 <TextBlock x:Name="TxtProfileRole" Text="Клиент" FontSize="11" Foreground="#8F8FA6"/>
                     </StackPanel>
 
                     <StackPanel Spacing="6">

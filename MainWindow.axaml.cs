@@ -171,12 +171,12 @@ public partial class MainWindow : Window
         Window dashboard;
 
         if (roleName.Contains("Продюсер"))
-            dashboard = new ProducerDashboardWindow(fullName, login);
+            dashboard = new ProducerDashboardWindow(fullName, login, roleName);
         else if (roleName.Contains("Менеджер"))
-            dashboard = new ManagerDashboardWindow(fullName, login);
+            dashboard = new ManagerDashboardWindow(fullName, login, roleName);
         else
             
-            dashboard = new DashboardWindow(0, fullName);
+            dashboard = new DashboardWindow(0, fullName, roleName);
 
         dashboard.Show();
         this.Close();
@@ -186,7 +186,7 @@ public partial class MainWindow : Window
     {
         StopLockout(); 
 
-        var dashboard = new DashboardWindow(buyerId, fullName);
+        var dashboard = new DashboardWindow(buyerId, fullName, "Клиент");
         dashboard.Show();
         this.Close();
     }
