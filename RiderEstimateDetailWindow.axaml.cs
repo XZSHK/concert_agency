@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using MySql.Data.MySqlClient;
+using Microsoft.Data.Sqlite;
 using System;
 
 namespace Avalon;
@@ -18,7 +18,7 @@ public partial class RiderEstimateDetailWindow : Window
         try
         {
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 @"SELECT id, title, sound, light, backline, transport, accommodation,
                          catering, insurance, other, total, created_at
                   FROM rider_estimates WHERE id = @id", conn);
@@ -51,7 +51,7 @@ public partial class RiderEstimateDetailWindow : Window
         }
     }
 
-    private static string FormatMoney(MySqlDataReader reader, string column)
+    private static string FormatMoney(SqliteDataReader reader, string column)
     {
         if (reader.IsDBNull(reader.GetOrdinal(column)))
             return "0,00 \u20BD";

@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using MySql.Data.MySqlClient;
+using Microsoft.Data.Sqlite;
 using System;
 using System.Linq;
 using Avalon.Core;
@@ -99,7 +99,7 @@ public partial class RegisterWindow : Window
             using var connection = DatabaseHelper.GetConnection();
 
             
-            using (var checkCmd = new MySqlCommand(
+            using (var checkCmd = new SqliteCommand(
                 "SELECT COUNT(*) FROM ticket_buyers WHERE email = @email", connection))
             {
                 checkCmd.Parameters.AddWithValue("@email", email);
@@ -112,7 +112,7 @@ public partial class RegisterWindow : Window
 
             
             long newBuyerId;
-            using (var cmd = new MySqlCommand(
+            using (var cmd = new SqliteCommand(
                 @"INSERT INTO ticket_buyers (full_name, email, phone, has_promo_subscription, password)
                   VALUES (@fullName, @email, @phone, @hasPromo, @password)", connection))
             {
@@ -123,7 +123,8 @@ public partial class RegisterWindow : Window
                 
                 cmd.Parameters.AddWithValue("@password", PasswordHasher.Hash(password));
                 cmd.ExecuteNonQuery();
-                newBuyerId = cmd.LastInsertedId;
+                using var idCmd = new SqliteCommand("SELECT last_insert_rowid();", connection);
+                newBuyerId = Convert.ToInt64(idCmd.ExecuteScalar());
             }
 
             var dashboard = new DashboardWindow((int)newBuyerId, fullName);
