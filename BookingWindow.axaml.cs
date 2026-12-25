@@ -3,7 +3,7 @@ using Avalonia.Interactivity;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
-using MySql.Data.MySqlClient;
+using Microsoft.Data.Sqlite;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -57,7 +57,7 @@ public partial class BookingWindow : Window
         try
         {
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 "SELECT has_promo_subscription FROM ticket_buyers WHERE id = @id", conn);
             cmd.Parameters.AddWithValue("@id", _buyerId);
             var result = cmd.ExecuteScalar();
@@ -294,7 +294,7 @@ public partial class BookingWindow : Window
     private string LoadOrderReference(long orderId)
     {
         using var conn = DatabaseHelper.GetConnection();
-        using var cmd = new MySqlCommand("SELECT order_reference FROM ticket_orders WHERE id = @id", conn);
+        using var cmd = new SqliteCommand("SELECT order_reference FROM ticket_orders WHERE id = @id", conn);
         cmd.Parameters.AddWithValue("@id", orderId);
         return Convert.ToString(cmd.ExecuteScalar()) ?? "";
     }
@@ -302,7 +302,7 @@ public partial class BookingWindow : Window
     private TicketExportService.TicketData LoadTicketData(long orderId)
     {
         using var conn = DatabaseHelper.GetConnection();
-        using var cmd = new MySqlCommand(
+        using var cmd = new SqliteCommand(
             @"SELECT o.order_reference, o.order_datetime, o.total_amount,
                      b.full_name AS buyer_name,
                      e.artist_group_name, e.event_date, e.age_restriction,
@@ -327,7 +327,7 @@ public partial class BookingWindow : Window
         reader.Close();
 
         var seats = new List<TicketExportService.SeatLine>();
-        using var seatsCmd = new MySqlCommand(
+        using var seatsCmd = new SqliteCommand(
             "SELECT sector_type, row_num, seat_num, final_seat_cost FROM ticket_order_seats WHERE order_id = @id ORDER BY sector_type, row_num, seat_num", conn);
         seatsCmd.Parameters.AddWithValue("@id", orderId);
         using var seatsReader = seatsCmd.ExecuteReader();

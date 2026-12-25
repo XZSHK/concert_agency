@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Avalon.Core;
-using MySql.Data.MySqlClient;
+using Microsoft.Data.Sqlite;
 
 namespace Avalon.Services;
 
@@ -36,7 +36,7 @@ public static class OrderService
 
         
         int effectiveParterre = parterreCapacity, effectiveVip = vipCapacity;
-        using (var qcmd = new MySqlCommand(
+        using (var qcmd = new SqliteCommand(
             "SELECT sector_type, quota FROM event_sector_quotas WHERE event_id = @e", conn, tx))
         {
             qcmd.Parameters.AddWithValue("@e", eventId);
@@ -77,7 +77,7 @@ public static class OrderService
               VALUES (@ref, @buyer, @event, @date, @fee, @total, @status)";
         try
         {
-            using var cmd = new MySqlCommand(insertSql, conn, tx);
+            using var cmd = new SqliteCommand(insertSql, conn, tx);
             cmd.Parameters.AddWithValue("@ref", orderRef);
             if (authorId.HasValue)
                 cmd.Parameters.AddWithValue("@user", authorId.Value);
@@ -88,14 +88,16 @@ public static class OrderService
             cmd.Parameters.AddWithValue("@total", totals.Total);
             cmd.Parameters.AddWithValue("@status", OrderStatus.Booking);
             cmd.ExecuteNonQuery();
-            orderId = cmd.LastInsertedId;
+            using var idCmd = new SqliteCommand("SELECT last_insert_rowid();", conn, tx);
+            orderId = Convert.ToInt64(idCmd.ExecuteScalar());
         }
-        catch (MySqlException ex) when (ex.Number == 1048 || ex.Number == 1364 ||
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 19 &&
                                         ex.Message.IndexOf("user_id", StringComparison.OrdinalIgnoreCase) >= 0)
         {
             throw new InvalidOperationException(
-                "Онлайн-канал не настроен: в БД нет роли «Клиент» / технического аккаунта с ней, " +
-                "а столбец ticket_orders.user_id обязателен. Выполните один раз в phpMyAdmin SQL из README (раздел про user_id).", ex);
+                "Онлайн-канал не настроен: не найден технический аккаунт роли «Клиент». " +
+                "Локальная база создаётся автоматически при первом запуске — удалите файл " +
+                "concert_agency.db рядом с исполняемым файлом приложения и запустите его снова.", ex);
         }
 
         InsertSeats(conn, tx, orderId, "Партер", parterreQty, totals.ParterreFinalPrice, soldParterre);
@@ -113,7 +115,7 @@ public static class OrderService
         string currentStatus;
         DateTime eventDate;
         string orderRef = $"#{orderId}";
-        using (var cmd = new MySqlCommand(
+        using (var cmd = new SqliteCommand(
             @"SELECT o.status, e.event_date, o.order_reference
               FROM ticket_orders o JOIN concert_events e ON e.id = o.event_id
               WHERE o.id = @id", conn))
@@ -133,7 +135,7 @@ public static class OrderService
         
         if (targetStatus == OrderStatus.Paid)
         {
-            using var countCmd = new MySqlCommand(
+            using var countCmd = new SqliteCommand(
                 "SELECT COUNT(*) FROM ticket_order_seats WHERE order_id = @id", conn);
             countCmd.Parameters.AddWithValue("@id", orderId);
             if (Convert.ToInt32(countCmd.ExecuteScalar()) == 0)
@@ -141,7 +143,7 @@ public static class OrderService
                     "Нельзя перевести пустой заказ в статус «Оплачен»: в документе нет позиций.");
         }
 
-        using var upd = new MySqlCommand(
+        using var upd = new SqliteCommand(
             "UPDATE ticket_orders SET status = @status, cancel_reason = @reason WHERE id = @id", conn);
         upd.Parameters.AddWithValue("@status", targetStatus);
         upd.Parameters.AddWithValue("@reason", (object?)cancelReason ?? DBNull.Value);
@@ -205,7 +207,7 @@ public static class OrderService
         return LoadHeader(conn, null, orderId);
     }
 
-    private static OrderHeaderInfo LoadHeader(MySqlConnection conn, MySqlTransaction? tx, long orderId)
+    private static OrderHeaderInfo LoadHeader(SqliteConnection conn, SqliteTransaction? tx, long orderId)
     {
         const string sql =
             @"SELECT o.order_reference, o.order_datetime, o.status, o.cancel_reason,
@@ -217,7 +219,7 @@ public static class OrderService
               JOIN concert_events e ON e.id = o.event_id
               LEFT JOIN users u ON u.id = o.user_id
               WHERE o.id = @id";
-        using var cmd = tx is null ? new MySqlCommand(sql, conn) : new MySqlCommand(sql, conn, tx);
+        using var cmd = tx is null ? new SqliteCommand(sql, conn) : new SqliteCommand(sql, conn, tx);
         cmd.Parameters.AddWithValue("@id", orderId);
         using var reader = cmd.ExecuteReader();
         if (!reader.Read())
@@ -243,7 +245,7 @@ public static class OrderService
     public static List<OrderSeatLine> LoadSeats(long orderId)
     {
         using var conn = DatabaseHelper.GetConnection();
-        using var cmd = new MySqlCommand(
+        using var cmd = new SqliteCommand(
             @"SELECT id, sector_type, row_num, seat_num, base_seat_price, final_seat_cost
               FROM ticket_order_seats
               WHERE order_id = @id
@@ -281,7 +283,7 @@ public static class OrderService
 
         
         decimal parterrePrice, vipPrice; int parterreCapacity, vipCapacity; int eventId;
-        using (var cmd = new MySqlCommand(
+        using (var cmd = new SqliteCommand(
             @"SELECT e.id, e.parterre_price, e.vip_price,
                      COALESCE((SELECT q.quota FROM event_sector_quotas q
                                 WHERE q.event_id = e.id AND q.sector_type = 'Партер'),
@@ -316,7 +318,7 @@ public static class OrderService
         int seatNumber = alreadySold + 1;
         int rowNumber = (seatNumber - 1) / SeatsPerRow + 1;
 
-        using (var cmd = new MySqlCommand(
+        using (var cmd = new SqliteCommand(
             @"INSERT INTO ticket_order_seats
                 (order_id, sector_type, row_num, seat_num, base_seat_price, final_seat_cost)
               VALUES (@oid, @sector, @row, @seat, @base, @final)", conn, tx))
@@ -343,7 +345,7 @@ public static class OrderService
 
         long orderId;
         string status;
-        using (var cmd = new MySqlCommand(
+        using (var cmd = new SqliteCommand(
             @"SELECT s.order_id, o.status
               FROM ticket_order_seats s JOIN ticket_orders o ON o.id = s.order_id
               WHERE s.id = @id", conn, tx))
@@ -358,7 +360,7 @@ public static class OrderService
 
         EnsureBooking(status);
 
-        using (var cmd = new MySqlCommand(
+        using (var cmd = new SqliteCommand(
             "DELETE FROM ticket_order_seats WHERE id = @id", conn, tx))
         {
             cmd.Parameters.AddWithValue("@id", seatId);
@@ -379,10 +381,10 @@ public static class OrderService
     }
 
     
-    private static void RecomputeTotals(MySqlConnection conn, MySqlTransaction tx, long orderId)
+    private static void RecomputeTotals(SqliteConnection conn, SqliteTransaction tx, long orderId)
     {
         decimal seatsTotal;
-        using (var cmd = new MySqlCommand(
+        using (var cmd = new SqliteCommand(
             @"SELECT COALESCE(SUM(final_seat_cost), 0) FROM ticket_order_seats WHERE order_id = @id",
             conn, tx))
         {
@@ -391,7 +393,7 @@ public static class OrderService
         }
 
         bool hasPromo = false;
-        using (var cmd = new MySqlCommand(
+        using (var cmd = new SqliteCommand(
             @"SELECT COALESCE(b.has_promo_subscription, 0)
               FROM ticket_orders o LEFT JOIN ticket_buyers b ON b.id = o.buyer_id
               WHERE o.id = @id", conn, tx))
@@ -404,7 +406,7 @@ public static class OrderService
             ? 0m
             : Math.Round(seatsTotal * OrderCalculator.ServiceFeeRate, 2, MidpointRounding.AwayFromZero);
 
-        using var upd = new MySqlCommand(
+        using var upd = new SqliteCommand(
             "UPDATE ticket_orders SET service_fee = @fee, total_amount = @total WHERE id = @id",
             conn, tx);
         upd.Parameters.AddWithValue("@fee", fee);
@@ -414,9 +416,9 @@ public static class OrderService
     }
 
     
-    private static int? ResolveOnlineAuthorId(MySqlConnection conn, MySqlTransaction tx)
+    private static int? ResolveOnlineAuthorId(SqliteConnection conn, SqliteTransaction tx)
     {
-        using var cmd = new MySqlCommand(
+        using var cmd = new SqliteCommand(
             @"SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id
               WHERE r.name = 'Клиент' ORDER BY u.id LIMIT 1", conn, tx);
         var value = cmd.ExecuteScalar();
@@ -425,9 +427,9 @@ public static class OrderService
 
     
 
-    private static int CountSoldSeats(MySqlConnection conn, MySqlTransaction tx, int eventId, string sector)
+    private static int CountSoldSeats(SqliteConnection conn, SqliteTransaction tx, int eventId, string sector)
     {
-        using var cmd = new MySqlCommand(
+        using var cmd = new SqliteCommand(
             @"SELECT COUNT(*) FROM ticket_order_seats s
               JOIN ticket_orders o ON o.id = s.order_id
               WHERE o.event_id = @event AND s.sector_type = @sector
@@ -439,7 +441,7 @@ public static class OrderService
     }
 
     private static void InsertSeats(
-        MySqlConnection conn, MySqlTransaction tx,
+        SqliteConnection conn, SqliteTransaction tx,
         long orderId, string sector, int qty, decimal finalPrice, int alreadySold)
     {
         for (int i = 0; i < qty; i++)
@@ -447,7 +449,7 @@ public static class OrderService
             int seatNumber = alreadySold + i + 1;
             int rowNumber = (seatNumber - 1) / SeatsPerRow + 1;
 
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 @"INSERT INTO ticket_order_seats
                     (order_id, sector_type, row_num, seat_num, base_seat_price, final_seat_cost)
                   VALUES (@oid, @sector, @row, @seat, @base, @final)", conn, tx);
@@ -463,12 +465,12 @@ public static class OrderService
     }
 
     
-    public static string GenerateNextReference(MySqlConnection conn, MySqlTransaction? tx = null)
+    public static string GenerateNextReference(SqliteConnection conn, SqliteTransaction? tx = null)
     {
         int year = DateTime.Now.Year;
         int maxSeq = 0;
 
-        using var cmd = new MySqlCommand(
+        using var cmd = new SqliteCommand(
             "SELECT order_reference FROM ticket_orders WHERE order_reference LIKE @mask", conn, tx);
         cmd.Parameters.AddWithValue("@mask", $"PR23-KTZ-{year}-%");
 

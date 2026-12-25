@@ -4,7 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
-using MySql.Data.MySqlClient;
+using Microsoft.Data.Sqlite;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -131,7 +131,7 @@ public partial class ProducerDashboardWindow : Window
         {
             var tempList = new List<HallData>();
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 "SELECT id, hall_name, city, parterre_capacity, vip_capacity, base_rent_per_day FROM concert_halls", conn);
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
@@ -165,7 +165,7 @@ public partial class ProducerDashboardWindow : Window
             var tempList = new List<FeeData>();
             using var conn = DatabaseHelper.GetConnection();
             string feesWhere = hallId.HasValue ? "\n                WHERE ce.hall_id = @hall" : "";
-            using var cmd = new MySqlCommand($@"
+            using var cmd = new SqliteCommand($@"
                 SELECT ce.artist_group_name, ce.event_date, ce.parterre_price, ce.vip_price,
                        ch.hall_name, ch.parterre_capacity, ch.vip_capacity
                 FROM concert_events ce
@@ -223,7 +223,7 @@ public partial class ProducerDashboardWindow : Window
             {
                 loaded = ReadConcerts(conn, withImage, includeImage: true, hallId);
             }
-            catch (MySqlException)
+            catch (SqliteException)
             {
                 
                 loaded = ReadConcerts(conn, legacy, includeImage: false, hallId);
@@ -235,10 +235,10 @@ public partial class ProducerDashboardWindow : Window
         catch (Exception ex) { Console.WriteLine(ex.Message); }
     }
 
-    private static List<ProducerEventData> ReadConcerts(MySqlConnection conn, string query, bool includeImage, int? hallId = null)
+    private static List<ProducerEventData> ReadConcerts(SqliteConnection conn, string query, bool includeImage, int? hallId = null)
     {
         var result = new List<ProducerEventData>();
-        using var cmd = new MySqlCommand(query, conn);
+        using var cmd = new SqliteCommand(query, conn);
         if (hallId.HasValue) cmd.Parameters.AddWithValue("@hall", hallId.Value);
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
@@ -562,7 +562,7 @@ public partial class ProducerDashboardWindow : Window
                     ExecuteCreate(conn, withImage, selectedHall.Id, artist, parsedDate, age,
                         parterrePrice, vipPrice, imagePath);
                 }
-                catch (MySqlException)
+                catch (SqliteException)
                 {
                     ExecuteCreate(conn, withoutImage, selectedHall.Id, artist, parsedDate, age,
                         parterrePrice, vipPrice, null);
@@ -587,7 +587,7 @@ public partial class ProducerDashboardWindow : Window
         }
     }
 
-    private void SaveEvent(MySqlConnection conn, int id, int hallId, string artist, DateTime date,
+    private void SaveEvent(SqliteConnection conn, int id, int hallId, string artist, DateTime date,
         string age, decimal parterrePrice, decimal vipPrice, string imagePath)
     {
         const string withImage = @"UPDATE concert_events SET
@@ -603,18 +603,18 @@ public partial class ProducerDashboardWindow : Window
         {
             ExecuteUpdate(conn, withImage, id, hallId, artist, date, age, parterrePrice, vipPrice, imagePath);
         }
-        catch (MySqlException)
+        catch (SqliteException)
         {
             
             ExecuteUpdate(conn, withoutImage, id, hallId, artist, date, age, parterrePrice, vipPrice, null);
         }
     }
 
-    private static void ExecuteUpdate(MySqlConnection conn, string query,
+    private static void ExecuteUpdate(SqliteConnection conn, string query,
         int id, int hallId, string artist, DateTime date, string age,
         decimal parterrePrice, decimal vipPrice, string? imagePath)
     {
-        using var cmd = new MySqlCommand(query, conn);
+        using var cmd = new SqliteCommand(query, conn);
         cmd.Parameters.AddWithValue("@id", id);
         cmd.Parameters.AddWithValue("@hallId", hallId);
         cmd.Parameters.AddWithValue("@artist", artist);
@@ -627,11 +627,11 @@ public partial class ProducerDashboardWindow : Window
         cmd.ExecuteNonQuery();
     }
 
-    private static void ExecuteCreate(MySqlConnection conn, string query,
+    private static void ExecuteCreate(SqliteConnection conn, string query,
         int hallId, string artist, DateTime date, string age,
         decimal parterrePrice, decimal vipPrice, string? imagePath)
     {
-        using var cmd = new MySqlCommand(query, conn);
+        using var cmd = new SqliteCommand(query, conn);
         cmd.Parameters.AddWithValue("@hallId", hallId);
         cmd.Parameters.AddWithValue("@artist", artist);
         cmd.Parameters.AddWithValue("@date", date);
@@ -723,13 +723,13 @@ public partial class ProducerDashboardWindow : Window
                 const string withImage = @"UPDATE concert_events SET image_path=@imagePath WHERE id=@id";
                 try
                 {
-                    using var cmd = new MySqlCommand(withImage, conn);
+                    using var cmd = new SqliteCommand(withImage, conn);
                     cmd.Parameters.AddWithValue("@imagePath", destName);
                     cmd.Parameters.AddWithValue("@id", editingId);
                     cmd.ExecuteNonQuery();
                     SetMessage($"Афиша «{destName}» скопирована в img/ и сохранена в БД.", true);
                 }
-                catch (MySqlException)
+                catch (SqliteException)
                 {
                     SetMessage($"Афиша «{destName}» скопирована в img/, но в БД не сохранена: столбец image_path отсутствует (нажмите СОХРАНИТЬ — попытка повторится).", false);
                 }
@@ -830,7 +830,7 @@ public partial class ProducerDashboardWindow : Window
             string? statusFilter = status != null && status != "Все статусы" ? status : null;
             string venueWhere = statusFilter != null ? "\n                  WHERE v.status = @status" : "";
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 $@"SELECT v.id, h.hall_name, v.artist_name, v.event_date, v.status, v.created_at
                   FROM venue_requests v
                   JOIN concert_halls h ON h.id = v.hall_id{venueWhere}
@@ -872,7 +872,7 @@ public partial class ProducerDashboardWindow : Window
         try
         {
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 @"INSERT INTO venue_requests (hall_id, artist_name, event_date, comment, status)
                   VALUES (@h, @a, @d, @c, 'На согласовании')", conn);
             cmd.Parameters.AddWithValue("@h", hall.Id);
@@ -900,7 +900,7 @@ public partial class ProducerDashboardWindow : Window
         try
         {
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand("UPDATE venue_requests SET status = @s WHERE id = @id", conn);
+            using var cmd = new SqliteCommand("UPDATE venue_requests SET status = @s WHERE id = @id", conn);
             cmd.Parameters.AddWithValue("@s", status);
             cmd.Parameters.AddWithValue("@id", id);
             cmd.ExecuteNonQuery();
@@ -955,7 +955,7 @@ public partial class ProducerDashboardWindow : Window
         {
             RiderEstimates.Clear();
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 "SELECT id, title, total, created_at FROM rider_estimates ORDER BY created_at DESC", conn);
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
@@ -981,7 +981,7 @@ public partial class ProducerDashboardWindow : Window
         {
             RiderEvents.Clear();
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 @"SELECT ce.id, ce.artist_group_name, ce.event_date
                   FROM concert_events ce
                   ORDER BY ce.event_date", conn);
@@ -1017,7 +1017,7 @@ public partial class ProducerDashboardWindow : Window
         try
         {
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 @"INSERT INTO rider_estimates
                     (title, sound, light, backline, transport, accommodation, catering, insurance, other, total)
                   VALUES (@t, @s, @l, @b, @tr, @ac, @ca, @i, @o, @total)", conn);
@@ -1052,7 +1052,7 @@ public partial class ProducerDashboardWindow : Window
         try
         {
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand("DELETE FROM rider_estimates WHERE id = @id", conn);
+            using var cmd = new SqliteCommand("DELETE FROM rider_estimates WHERE id = @id", conn);
             cmd.Parameters.AddWithValue("@id", id);
             cmd.ExecuteNonQuery();
             LoadRiderEstimates();
@@ -1080,7 +1080,7 @@ public partial class ProducerDashboardWindow : Window
         try
         {
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 @"SELECT u.full_name, u.login, r.name AS role
                   FROM users u JOIN roles r ON r.id = u.role_id
                   WHERE u.login = @l", conn);

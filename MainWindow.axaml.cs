@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
-using MySql.Data.MySqlClient;
+using Microsoft.Data.Sqlite;
 using System;
 using Avalon.Core;
 
@@ -51,7 +51,7 @@ public partial class MainWindow : Window
 
             
             
-            using (var cmd = new MySqlCommand(
+            using (var cmd = new SqliteCommand(
                 @"SELECT u.full_name, u.password_hash, r.name AS role_name
                   FROM users u JOIN roles r ON u.role_id = r.id
                   WHERE u.login = @login", connection))
@@ -77,7 +77,7 @@ public partial class MainWindow : Window
             }
 
             
-            using (var cmd = new MySqlCommand(
+            using (var cmd = new SqliteCommand(
                 "SELECT id, full_name, password FROM ticket_buyers WHERE email = @login", connection))
             {
                 cmd.Parameters.AddWithValue("@login", login);

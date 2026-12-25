@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Input;
-using MySql.Data.MySqlClient;
+using Microsoft.Data.Sqlite;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -193,7 +193,7 @@ public partial class ManagerDashboardWindow : Window
                 JOIN concert_events e ON o.event_id = e.id
                 ORDER BY o.order_datetime DESC";
 
-            using var cmd = new MySqlCommand(query, conn);
+            using var cmd = new SqliteCommand(query, conn);
             using var reader = cmd.ExecuteReader();
 
             _allOrders.Clear();
@@ -229,7 +229,7 @@ public partial class ManagerDashboardWindow : Window
         try
         {
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 "SELECT id, artist_group_name, event_date FROM concert_events ORDER BY event_date", conn);
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
@@ -407,7 +407,7 @@ public partial class ManagerDashboardWindow : Window
         {
             Halls.Clear();
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 "SELECT id, hall_name, city, parterre_capacity, vip_capacity, base_rent_per_day FROM concert_halls ORDER BY hall_name", conn);
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
@@ -440,7 +440,7 @@ public partial class ManagerDashboardWindow : Window
             using var conn = DatabaseHelper.GetConnection();
 
             StatsByStatus.Clear();
-            using (var cmd = new MySqlCommand(
+            using (var cmd = new SqliteCommand(
                 @"SELECT status, COUNT(*) AS c, COALESCE(SUM(total_amount), 0) AS s
                   FROM ticket_orders GROUP BY status ORDER BY status", conn))
             using (var reader = cmd.ExecuteReader())
@@ -453,7 +453,7 @@ public partial class ManagerDashboardWindow : Window
                     });
 
             StatsByConcert.Clear();
-            using (var cmd = new MySqlCommand(
+            using (var cmd = new SqliteCommand(
                 @"SELECT e.artist_group_name, e.event_date,
                          COUNT(o.id) AS orders_cnt,
                          COALESCE(SUM(CASE WHEN o.status <> @refund THEN o.total_amount ELSE 0 END), 0) AS revenue,
@@ -479,7 +479,7 @@ public partial class ManagerDashboardWindow : Window
             }
 
             decimal totalRevenue; int totalTickets; int paidOrders;
-            using (var cmd = new MySqlCommand(
+            using (var cmd = new SqliteCommand(
                 @"SELECT COALESCE(SUM(CASE WHEN status <> @refund THEN total_amount ELSE 0 END), 0) AS rev,
                          SUM(CASE WHEN status <> @refund THEN 1 ELSE 0 END) AS cnt
                   FROM ticket_orders", conn))
@@ -491,7 +491,7 @@ public partial class ManagerDashboardWindow : Window
                 object cntObj = reader["cnt"];
                 paidOrders = cntObj is null or DBNull ? 0 : Convert.ToInt32(cntObj);
             }
-            using (var cmd = new MySqlCommand(
+            using (var cmd = new SqliteCommand(
                 @"SELECT COUNT(*) FROM ticket_order_seats s
                   JOIN ticket_orders o ON o.id = s.order_id
                   WHERE o.status <> @refund", conn))
@@ -521,7 +521,7 @@ public partial class ManagerDashboardWindow : Window
         {
             var list = new List<QuotaEventData>();
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 @"SELECT e.id, e.artist_group_name, e.event_date,
                          h.hall_name, h.parterre_capacity, h.vip_capacity
                   FROM concert_events e
@@ -555,9 +555,9 @@ public partial class ManagerDashboardWindow : Window
     private void CmbQuotaEvents_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         => LoadQuotaSelection();
 
-    private int CountSoldSeats(MySqlConnection conn, int eventId, string sector)
+    private int CountSoldSeats(SqliteConnection conn, int eventId, string sector)
     {
-        using var cmd = new MySqlCommand(
+        using var cmd = new SqliteCommand(
             @"SELECT COUNT(*) FROM ticket_order_seats s
               JOIN ticket_orders o ON o.id = s.order_id
               WHERE o.event_id = @e AND s.sector_type = @s AND o.status <> @refund", conn);
@@ -567,9 +567,9 @@ public partial class ManagerDashboardWindow : Window
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
-    private int? GetSavedQuota(MySqlConnection conn, int eventId, string sector)
+    private int? GetSavedQuota(SqliteConnection conn, int eventId, string sector)
     {
-        using var cmd = new MySqlCommand(
+        using var cmd = new SqliteCommand(
             "SELECT quota FROM event_sector_quotas WHERE event_id = @e AND sector_type = @s", conn);
         cmd.Parameters.AddWithValue("@e", eventId);
         cmd.Parameters.AddWithValue("@s", sector);
@@ -630,10 +630,10 @@ public partial class ManagerDashboardWindow : Window
             using var conn = DatabaseHelper.GetConnection();
             foreach (var (sector, quota) in new (string, int)[] { ("Партер", pq), ("VIP", vq) })
             {
-                using var cmd = new MySqlCommand(
+                using var cmd = new SqliteCommand(
                     @"INSERT INTO event_sector_quotas (event_id, sector_type, quota)
                       VALUES (@e, @s, @q)
-                      ON DUPLICATE KEY UPDATE quota = @q", conn);
+                      ON CONFLICT(event_id, sector_type) DO UPDATE SET quota = excluded.quota", conn);
                 cmd.Parameters.AddWithValue("@e", ev.Id);
                 cmd.Parameters.AddWithValue("@s", sector);
                 cmd.Parameters.AddWithValue("@q", quota);
@@ -654,7 +654,7 @@ public partial class ManagerDashboardWindow : Window
         try
         {
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand("DELETE FROM event_sector_quotas WHERE event_id = @e", conn);
+            using var cmd = new SqliteCommand("DELETE FROM event_sector_quotas WHERE event_id = @e", conn);
             cmd.Parameters.AddWithValue("@e", ev.Id);
             cmd.ExecuteNonQuery();
             ShowQuotaMessage("Квоты сброшены — действует вместимость зала.", true);
@@ -706,7 +706,7 @@ public partial class ManagerDashboardWindow : Window
         try
         {
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 @"SELECT o.id, o.order_datetime, o.status, o.total_amount,
                          b.full_name AS buyer, e.artist_group_name,
                          (SELECT COUNT(*) FROM ticket_order_seats s WHERE s.order_id = o.id) AS seats
@@ -782,7 +782,7 @@ public partial class ManagerDashboardWindow : Window
         try
         {
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 @"SELECT u.full_name, u.login, r.name AS role
                   FROM users u JOIN roles r ON r.id = u.role_id
                   WHERE u.login = @l", conn);

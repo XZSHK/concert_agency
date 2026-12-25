@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using MySql.Data.MySqlClient;
+using Microsoft.Data.Sqlite;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -121,7 +121,7 @@ public partial class DashboardWindow : Window
                 
                 loaded = ReadEvents(connection, baseQuery, includeImage: true);
             }
-            catch (MySqlException)
+            catch (SqliteException)
             {
                 loaded = ReadEvents(connection, legacyQuery, includeImage: false);
             }
@@ -137,10 +137,10 @@ public partial class DashboardWindow : Window
         }
     }
 
-    private static List<ConcertEvent> ReadEvents(MySqlConnection connection, string query, bool includeImage)
+    private static List<ConcertEvent> ReadEvents(SqliteConnection connection, string query, bool includeImage)
     {
         var result = new List<ConcertEvent>();
-        using var cmd = new MySqlCommand(query, connection);
+        using var cmd = new SqliteCommand(query, connection);
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
@@ -181,7 +181,7 @@ public partial class DashboardWindow : Window
                 WHERE o.buyer_id = @buyerId
                 ORDER BY o.order_datetime DESC";
 
-            using var cmd = new MySqlCommand(query, conn);
+            using var cmd = new SqliteCommand(query, conn);
             cmd.Parameters.AddWithValue("@buyerId", BuyerId);
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
@@ -207,7 +207,7 @@ public partial class DashboardWindow : Window
             if (BuyerId == 0) return;
 
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 "SELECT full_name, email, phone, has_promo_subscription FROM ticket_buyers WHERE id = @id", conn);
             cmd.Parameters.AddWithValue("@id", BuyerId);
             using var reader = cmd.ExecuteReader();
@@ -335,7 +335,7 @@ public partial class DashboardWindow : Window
     private TicketExportService.TicketData LoadTicketData(long orderId)
     {
         using var conn = DatabaseHelper.GetConnection();
-        using var cmd = new MySqlCommand(
+        using var cmd = new SqliteCommand(
             @"SELECT o.order_reference, o.order_datetime, o.total_amount,
                      b.full_name AS buyer_name,
                      e.artist_group_name, e.event_date, e.age_restriction,
@@ -360,7 +360,7 @@ public partial class DashboardWindow : Window
         reader.Close();
 
         var seats = new List<TicketExportService.SeatLine>();
-        using var seatsCmd = new MySqlCommand(
+        using var seatsCmd = new SqliteCommand(
             "SELECT sector_type, row_num, seat_num, final_seat_cost FROM ticket_order_seats WHERE order_id = @id ORDER BY sector_type, row_num, seat_num", conn);
         seatsCmd.Parameters.AddWithValue("@id", orderId);
         using var seatsReader = seatsCmd.ExecuteReader();
@@ -440,7 +440,7 @@ public partial class DashboardWindow : Window
         try
         {
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 "UPDATE ticket_buyers SET full_name = @name, email = @email, phone = @phone WHERE id = @id", conn);
             cmd.Parameters.AddWithValue("@name", name);
             cmd.Parameters.AddWithValue("@email", email);
@@ -494,7 +494,7 @@ public partial class DashboardWindow : Window
         try
         {
             using var conn = DatabaseHelper.GetConnection();
-            using var cmd = new MySqlCommand(
+            using var cmd = new SqliteCommand(
                 "SELECT password FROM ticket_buyers WHERE id = @id", conn);
             cmd.Parameters.AddWithValue("@id", BuyerId);
             using var reader = cmd.ExecuteReader();
@@ -514,7 +514,7 @@ public partial class DashboardWindow : Window
             }
 
             string newHash = PasswordHasher.Hash(newPassword);
-            using var updateCmd = new MySqlCommand(
+            using var updateCmd = new SqliteCommand(
                 "UPDATE ticket_buyers SET password = @hash WHERE id = @id", conn);
             updateCmd.Parameters.AddWithValue("@hash", newHash);
             updateCmd.Parameters.AddWithValue("@id", BuyerId);
