@@ -54,6 +54,8 @@
                     <Separator Background="#22223A"/>
                     <TextBlock x:Name="TxtUserName" Foreground="#E6E6F0" FontWeight="SemiBold"
                                TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtUserRole" Text="Продюсер гастрольных туров" FontSize="11"
+                               Foreground="#9A9AB0" TextWrapping="Wrap" Margin="0,-8,0,0"/>
                     <Button Classes="outline" Content="Выйти из аккаунта" HorizontalAlignment="Stretch"
                             Background="Transparent" BorderBrush="#3A3A55" BorderThickness="1"
                             Foreground="#FF6B6B" Padding="14,11" CornerRadius="10"
