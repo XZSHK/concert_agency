@@ -16,7 +16,8 @@ public static class DatabaseHelper
         if (!string.IsNullOrWhiteSpace(fromEnv))
             return fromEnv;
 
-        string dbPath = Path.Combine(AppContext.BaseDirectory, "concert_agency.db");
+        string baseDir = Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory;
+        string dbPath = Path.Combine(baseDir, "concert_agency.db");
         return $"Data Source={dbPath}";
     }
 
