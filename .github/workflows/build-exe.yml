@@ -31,14 +31,23 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Publish self-contained single-file exe
+      - name: Publish Windows single-file exe
         run: dotnet publish Avalon.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -p:DebugType=none -o publish
 
-      - name: Upload exe artifact
+      - name: Publish Linux x64 single-file binary
+        run: dotnet publish Avalon.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -p:DebugType=none -o publish-linux
+
+      - name: Pack Linux binary into tar.gz (keeps executable bit)
+        shell: bash
+        run: tar -czf Avalon-linux-x64.tar.gz -C publish-linux Avalon
+
+      - name: Upload portable builds artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Avalon-win-x64
-          path: publish/Avalon.exe
+          name: Avalon-portable
+          path: |
+            publish/Avalon.exe
+            Avalon-linux-x64.tar.gz
           if-no-files-found: error
 
       - name: Publish GitHub Release with exe
@@ -46,20 +55,32 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag }}
-          name: Арт-Престиж — готовый exe (один файл)
+          name: Арт-Престиж — портативная версия (один файл)
           body: |
-            ## Арт-Престиж — один запускающий файл
+            ## Арт-Престиж — портативная версия, один файл
 
+            ### Windows (64 бит)
             Скачайте `Avalon.exe`, положите в любую папку и запустите двойным щелчком.
-            Ни .NET, ни сервер базы данных, ни phpMyAdmin устанавливать не нужно.
 
-            При первом запуске рядом с exe автоматически создастся локальная база
-            `concert_agency.db` (SQLite) с демо-данными.
+            ### Linux (64 бит)
+            Скачайте `Avalon-linux-x64.tar.gz`, распакуйте и запустите:
+            ```
+            tar -xzf Avalon-linux-x64.tar.gz
+            ./Avalon
+            ```
+            Устанавливать .NET не нужно: рантайм уже внутри файла. Нужна обычная
+            настольная Linux-система (glibc, fontconfig — как в РЕД ОС / Ubuntu).
+
+            При первом запуске рядом с программой автоматически создастся локальная
+            база `concert_agency.db` (SQLite) с демо-данными, устанавливать сервер
+            базы данных и phpMyAdmin не требуется.
 
             Демо-входы:
             - `manager` / `manager123` — Менеджер билетной программы
             - `producer` / `producer123` — Продюсер гастрольных туров
             - покупатели `@example.com` / `buyer123` — Клиент
 
-            Чтобы сбросить базу к исходному состоянию, удалите `concert_agency.db` рядом с exe.
-          files: publish/Avalon.exe
+            Чтобы сбросить базу к исходному состоянию, удалите `concert_agency.db` рядом с программой.
+          files: |
+            publish/Avalon.exe
+            Avalon-linux-x64.tar.gz
